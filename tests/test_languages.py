@@ -46,6 +46,7 @@ def test_the_older_single_code_setting_still_works():
 def test_a_new_language_is_one_registry_entry(monkeypatch):
     monkeypatch.setitem(languages.LANGUAGES, "fr", languages.Language("fr", "French", "Français", ocr="fr"))
     page = {"original": "x", "corners": [], "rotation": 0, "filter": "enhanced"}
+    settings._overrides["ocr"] = {"engine": "rapid"}  # the in-app engine takes the language (PaddleOCR's server has its own)
     settings._overrides["languages"] = {"scan": ["fr"], "translate_to": "en"}
     assert get_ocr().lang == "fr"  # one scan language with its own model selects it
     french = jobs.clean_key(page)

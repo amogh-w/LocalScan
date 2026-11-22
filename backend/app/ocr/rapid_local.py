@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 
-from .base import Line
+from .base import Line, OcrNotStarted
 from .paddle_http import parse_response
 
 _lock = threading.Lock()
@@ -57,7 +57,9 @@ class RapidLocalOcr:
         self.lang = lang  # recorded only: the PP-OCRv6 models read every supported language
 
     def ocr(self, img: np.ndarray) -> list[Line]:
-        model = _load(self.device)
+        model = _model
+        if model is None:  # started by hand only (Settings > Services), like every other service
+            raise OcrNotStarted("RapidOCR is not started. Start it in Settings > Services.")
         with _lock:
             res = model(img)
         if res.boxes is None:
@@ -70,4 +72,6 @@ class RapidLocalOcr:
             import rapidocr  # noqa: F401
         except ImportError:
             return False, "RapidOCR is not installed (run: uv sync)"
-        return True, (f"in-process on {_device}" if loaded() else "in-process (models load on first use)")
+        if not loaded():
+            return False, "not started (Settings > Services)"
+        return True, f"in-process on {_device}"

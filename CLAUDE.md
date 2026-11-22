@@ -51,11 +51,13 @@ The pipeline for each document (`jobs.process`):
    assumed, because straight-on photos make the estimate blow up and squeeze the page. Then the filters
    apply. "Auto" = shadow removal by dividing by a large max-filter background, then a per-page white
    point measured from the paper.
-2. **OCR** (`ocr/`): an `OcrEngine` protocol with a registry. `rapid` (the default) runs PaddleOCR's PP-OCRv6
-   models through ONNX Runtime (RapidOCR; models ship in the wheel) on the GPU with DirectML (`onnxruntime-directml`,
-   about 0.2 s per page; no CUDA, since the CUDA provider crashes in cuBLAS too), or the CPU (about 2 s);
-   `paddle_http` calls a server (multipart, PaddleX or PaddleHub formats); by default that is PaddleOCR on the GPU in
-   `paddle_ocr/` (its own uv project and venv, `server.py` on :8020), started from Settings > Services. Digital PDF
+2. **OCR** (`ocr/`): an `OcrEngine` protocol with a registry (`registry.ENGINES`, in Settings order). `paddle_http`
+   (the default, `registry.DEFAULT`) calls a server (multipart, PaddleX or PaddleHub formats); by default that is
+   PaddleOCR on the GPU in `paddle_ocr/` (its own uv project and venv, `server.py` on :8020). `rapid` runs PaddleOCR's
+   PP-OCRv6 models through ONNX Runtime (RapidOCR; models ship in the wheel) on the GPU with DirectML
+   (`onnxruntime-directml`, about 0.2 s per page; no CUDA, since the CUDA provider crashes in cuBLAS too), or the CPU
+   (about 2 s). **Both start only by hand** (Settings > Services); an engine that is not started raises
+   `base.OcrNotStarted` ("Start it in Settings > Services"), which fails the job with that message. Digital PDF
    imports use their own text layer (`pdf_text.py`) and skip OCR.
 3. **Blocks** (`ocr/blocks.py`): lines are grouped into blocks. A block either *flows* (prose, reflowed)
    or keeps its lines (addresses, sidebars, tables, lists), in which case its text holds `\n` and each
@@ -152,12 +154,13 @@ equal ones).
 
 ### Helper services (`services.py`, `api/services.py`, Settings > Services)
 
-Ollama and PaddleOCR are started, stopped, health-checked and log-read from Settings. **Nothing starts by itself**; the
+Ollama, PaddleOCR and RapidOCR are started, stopped, health-checked and log-read from Settings (ids `ollama`,
+`paddle_http`, `rapid`: both OCR engines are always listed, and `/api/health` names the active one in `ocr.engine`). **Nothing starts by itself**; the
 user clicks Start. `ProcessService` launches a program hidden (Ollama: `ollama serve`; engine `paddle_http`: the separate
 server from `[services.paddle_server]` in `config.toml`), logs to `data/logs/<id>.log`, reports state by port
 (`running` / `starting` / `stopped`) and stops it by killing the process tree on that port, but only when it is ours or
-its name matches (`owners`); it never kills a stranger on the port. With `rapid` the "service" is the loaded
-models (`services.LocalOcr`, `rapid_local.preload` / `unload`; Stop frees their memory). Services whose URL is not on this PC cannot be started.
+its name matches (`owners`); it never kills a stranger on the port. For `rapid` the "service" is the loaded
+models (`services.LocalOcr`, `rapid_local.preload` / `unload`; Stop frees their memory); they never load by themselves. Services whose URL is not on this PC cannot be started.
 `GET /api/services`, `POST /api/services/<id>/start|stop`, `GET /api/services/<id>/logs`. The page polls state every
 2 s; the health check is `/api/health`. Tests: `tests/test_services.py`.
 
@@ -291,8 +294,9 @@ surface0. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabb
   **12.6.4.1**, nvidia-cudnn-cu12 9.5.1.17, cuda-runtime 12.6.77, cufft 11.3.0.4, curand 10.3.7.77, cusolver 11.7.1.2,
   cusparse 12.5.4.2, nvjitlink 12.9.86. Crash = cuBLAS 12.8.3.14, 12.8.4.1, 12.8.5.5, 12.9.0.13, 12.9.1.4, 12.9.2.10,
   and cuBLAS 13.10 with the cu130 build. The driver is not the cause: the crash is CPU code inside cublasLt. An old `engine = "paddle_local"`
-  setting falls back to `rapid`.
-- OCR models load lazily on the first page (under a second on DirectML), and every backend restart unloads them.
+  setting falls back to `paddle_http`.
+- OCR never starts by itself: start PaddleOCR or RapidOCR in Settings > Services. Every backend restart unloads
+  RapidOCR's models and stops PaddleOCR (it is a child of the server), so start it again after a restart.
 - cv2 is `opencv-python-headless` only. Never add a second OpenCV package (contrib, non-headless): they install into
   the same `cv2` folder and break each other.
 - **Tests use synthetic letters only** ("Max Mustermann", "Musterstadt"). Never copy names, addresses,

@@ -6,7 +6,6 @@ from fastapi.testclient import TestClient
 
 from app import services
 from app.ocr import rapid_local
-from app.ocr.registry import get_ocr
 
 pytest.importorskip("rapidocr")
 
@@ -19,6 +18,7 @@ def fresh_model():
 
 
 def test_reads_the_german_letter_on_the_cpu(letter_image, fresh_model):
+    rapid_local.preload("cpu")  # what Start in Settings > Services does
     lines = rapid_local.RapidLocalOcr(device="cpu").ocr(letter_image)
     texts = [l["text"] for l in lines]
     assert "Mit freundlichen Grüßen" in texts  # umlauts and ß survive
@@ -33,14 +33,9 @@ def test_reads_the_german_letter_on_the_gpu(letter_image, fresh_model):
 
     if "DmlExecutionProvider" not in ort.get_available_providers():
         pytest.skip("no DirectML on this PC")
+    rapid_local.preload("gpu")
     texts = [l["text"] for l in rapid_local.RapidLocalOcr(device="gpu").ocr(letter_image)]
     assert rapid_local.device() == "the GPU (DirectML)" and "Mit freundlichen Grüßen" in texts
-
-
-def test_is_the_default_engine_and_gets_the_scan_language():
-    ocr = get_ocr()
-    assert ocr.name == "rapid" and ocr.lang is not None
-    assert ocr.health()[0]
 
 
 def test_settings_service_loads_and_frees_the_models(monkeypatch, fresh_model):

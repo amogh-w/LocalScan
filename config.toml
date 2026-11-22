@@ -4,8 +4,8 @@ port = 8010          # 8000 is taken by the PaddleOCR server in Projects/Paddle
 data_dir = "data"
 
 [ocr]
-engine = "rapid"   # "rapid" (built in: PaddleOCR's models via ONNX, GPU through DirectML, no CUDA) or "paddle_http"
-                   # (PaddleOCR on the GPU in its own process: paddle_ocr/, started from Settings > Services)
+engine = "paddle_http"   # "paddle_http" (PaddleOCR on the GPU in its own process: paddle_ocr/) or "rapid" (built in:
+                         # PaddleOCR's models via ONNX, GPU through DirectML). Start either one in Settings > Services.
 
 [ocr.rapid]
 device = "gpu"       # "gpu" = DirectML (any DirectX 12 GPU, no CUDA), falls back to the CPU; "cpu" forces the CPU

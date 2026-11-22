@@ -108,7 +108,7 @@ export interface UploadConfig {
 }
 
 export interface Health {
-  ocr: { ok: boolean; detail: string };
+  ocr: { ok: boolean; detail: string; engine: string }; // engine = the OCR service id it belongs to
   translator: { ok: boolean; detail: string };
 }
 

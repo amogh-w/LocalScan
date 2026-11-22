@@ -7,8 +7,8 @@ import Services from "../components/Services";
 import { Select, tone } from "../components/kit";
 
 const OCR_LABELS: Record<string, string> = {
-  rapid: "Built in (GPU via DirectML)",
   paddle_http: "PaddleOCR (GPU, separate process)",
+  rapid: "RapidOCR (built in, GPU via DirectML)",
 };
 
 export default function SettingsPage() {
@@ -130,12 +130,13 @@ export default function SettingsPage() {
                     <input className="field" defaultValue={s.paddle_url} onBlur={(e) => e.target.value !== s.paddle_url && save({ paddle_url: e.target.value })} />
                   </label>
                   <p className="muted small">
-                    Request format is set in <code>config.toml</code> (<code>ocr.paddle_http.request</code>).
+                    PaddleOCR runs on the GPU in its own process. Start it under Services below. The request format is set
+                    in <code>config.toml</code> (<code>ocr.paddle_http.request</code>).
                   </p>
                 </>
               )}
               {s.ocr === "rapid" && (
-                <p className="muted small">PaddleOCR's models run inside the app on the GPU through DirectML (no CUDA), or on the CPU if no GPU is usable.</p>
+                <p className="muted small">PaddleOCR's models run inside the app on the GPU through DirectML (no CUDA), or on the CPU if no GPU is usable. Start it under Services below.</p>
               )}
             </section>
           </>

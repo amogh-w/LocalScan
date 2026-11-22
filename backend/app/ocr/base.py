@@ -19,6 +19,10 @@ class Block(TypedDict):
     keep: NotRequired[bool]  # stays exactly as in the photo: not translated, not erased, not retyped
 
 
+class OcrNotStarted(RuntimeError):
+    """The chosen OCR engine is not running. Engines start only by hand, in Settings > Services."""
+
+
 class OcrEngine(Protocol):
     name: str
 

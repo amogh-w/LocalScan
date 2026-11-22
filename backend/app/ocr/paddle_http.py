@@ -6,7 +6,7 @@ import httpx
 import numpy as np
 
 from ..scan.io import encode_jpeg
-from .base import Line
+from .base import Line, OcrNotStarted
 
 
 def _poly_to_bbox(poly: Any) -> list[float]:
@@ -80,6 +80,12 @@ class PaddleHttpOcr:
         self.request = request  # "multipart" (file upload), "paddlex" or "paddlehub" (base64 JSON)
 
     def ocr(self, img: np.ndarray) -> list[Line]:
+        try:
+            return self._ocr(img)
+        except httpx.ConnectError as e:
+            raise OcrNotStarted(f"PaddleOCR is not running at {self.url}. Start it in Settings > Services.") from e
+
+    def _ocr(self, img: np.ndarray) -> list[Line]:
         jpeg = encode_jpeg(img, 95)
         if self.request == "multipart":
             r = httpx.post(self.url, files={"file": ("page.jpg", jpeg, "image/jpeg")}, timeout=self.timeout)
@@ -94,7 +100,9 @@ class PaddleHttpOcr:
 
     def health(self) -> tuple[bool, str]:
         try:
-            self.ocr(np.full((64, 256, 3), 255, np.uint8))
+            self._ocr(np.full((64, 256, 3), 255, np.uint8))
             return True, self.url
+        except httpx.ConnectError:
+            return False, f"not running at {self.url} (Settings > Services)"
         except Exception as e:  # noqa: BLE001 - shown in the UI
             return False, f"{self.url}: {e}"

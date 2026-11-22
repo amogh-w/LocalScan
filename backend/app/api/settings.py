@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from .. import imaging
 from ..config import settings
 from ..languages import LANGUAGES, scan_languages, target_language
-from ..ocr.registry import ENGINES as OCR_ENGINES, get_ocr
+from ..ocr.registry import DEFAULT as OCR_DEFAULT, ENGINES as OCR_ENGINES, get_ocr
 from ..translate.ollama import OllamaTranslator
 from ..translate.registry import get_translator
 
@@ -26,9 +26,11 @@ def lan_ip() -> str:
 
 @router.get("/health")
 def health():
-    ocr_ok, ocr_msg = get_ocr().health()
+    ocr = get_ocr()
+    ocr_ok, ocr_msg = ocr.health()
     tr_ok, tr_msg = get_translator().health()
-    return {"ocr": {"ok": ocr_ok, "detail": ocr_msg}, "translator": {"ok": tr_ok, "detail": tr_msg}}
+    return {"ocr": {"ok": ocr_ok, "detail": ocr_msg, "engine": ocr.name},
+            "translator": {"ok": tr_ok, "detail": tr_msg}}
 
 
 @router.get("/upload-config")
@@ -84,7 +86,7 @@ def get_settings():
         "ollama_model": v["translator"]["ollama"].get("model", ""),
         "ollama_models": models,
         "ollama_error": error,
-        "ocr": v["ocr"]["engine"] if v["ocr"]["engine"] in OCR_ENGINES else "rapid",
+        "ocr": v["ocr"]["engine"] if v["ocr"]["engine"] in OCR_ENGINES else OCR_DEFAULT,
         "ocr_engines": list(OCR_ENGINES),
         "paddle_url": v["ocr"]["paddle_http"]["url"],
         "languages": [{"code": l.code, "name": l.name, "native": l.native} for l in LANGUAGES.values()],

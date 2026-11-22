@@ -6,9 +6,9 @@ import { ask, tone } from "./kit";
 
 type Check = { ok: boolean; detail: string };
 
-/** Which part of /api/health describes which service. */
+/** Which part of /api/health describes which service: the OCR check belongs to the engine chosen in Settings. */
 const checkOf = (id: string, h: Health | null): Check | undefined =>
-  id === "ollama" ? h?.translator : id === "ocr" ? h?.ocr : undefined;
+  id === "ollama" ? h?.translator : id === h?.ocr.engine ? h?.ocr : undefined;
 
 const STATE: Record<ServiceInfo["state"], { label: string; color?: string }> = {
   running: { label: "Running", color: "green" },
@@ -92,7 +92,7 @@ export default function Services({ onError }: { onError: (message: string | null
     <section className="card stack">
       <h2 className="with-icon"><Activity /> Services</h2>
       <p className="muted small">
-        Nothing here starts by itself. Start what you need: translating needs Ollama, and reading pages needs OCR.
+        Nothing here starts by itself. Start what you need: translating needs Ollama, and reading pages needs the OCR engine chosen above.
       </p>
       {list === null ? <p className="muted">Loading…</p> : list.map((s) => {
         const c = checkOf(s.id, health);

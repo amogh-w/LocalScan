@@ -1,9 +1,9 @@
 """Start, stop and watch the helper services (Ollama, OCR) from the Settings page.
 
-Nothing here runs by itself: a service starts only when the user clicks Start. Ollama and the separate OCR server
-(engine "paddle_http") are programs on this PC that we launch hidden, with their output in data/logs/<id>.log. With the
-built-in engine ("rapid") the "service" is the loaded models: Start loads them now (otherwise they load on the first
-page), Stop frees their memory.
+Nothing here runs by itself: a service starts only when the user clicks Start. Ollama and PaddleOCR (engine
+"paddle_http", paddle_ocr/server.py) are programs on this PC that we launch hidden, with their output in
+data/logs/<id>.log. For RapidOCR (engine "rapid") the "service" is its models inside this process: Start loads them,
+Stop frees their memory. An OCR engine that is not started fails the page with "Start it in Settings > Services".
 """
 import os
 import shutil
@@ -149,9 +149,9 @@ class ProcessService:
 
 
 class LocalOcr:
-    """The built-in OCR (rapid_local) inside this process: running means its models are loaded."""
+    """RapidOCR (rapid_local) inside this process: running means its models are loaded. Only Start loads them."""
 
-    id, name = "ocr", "OCR (in this app)"
+    id, name = "rapid", "RapidOCR (in this app)"
 
     def __init__(self) -> None:
         self._thread: threading.Thread | None = None
@@ -162,7 +162,7 @@ class LocalOcr:
             return {"state": "starting", "detail": "loading the models"}
         if rapid_local.loaded():
             return {"state": "running", "detail": f"models loaded on {rapid_local.device()}"}
-        return {"state": "stopped", "detail": self._error or "models load on the first page, or when you click Start"}
+        return {"state": "stopped", "detail": self._error or "click Start to load the models"}
 
     def start(self) -> None:
         if (self._thread and self._thread.is_alive()) or rapid_local.loaded():
@@ -235,18 +235,19 @@ def _paddle_http_port() -> int:
 
 
 _ollama = ProcessService("ollama", "Ollama", _ollama_command, _ollama_port, owners=("ollama",))
-_paddle_http = ProcessService("ocr", "OCR server", _paddle_http_command, _paddle_http_port,
+_paddle_http = ProcessService("paddle_http", "PaddleOCR", _paddle_http_command, _paddle_http_port,
                               _paddle_http_cwd, owners=("python",))
 _local_ocr = LocalOcr()
 
 
 def ocr() -> Service:
     """The OCR service for the engine chosen in Settings."""
-    return _paddle_http if settings.values["ocr"].get("engine") == "paddle_http" else _local_ocr
+    return _local_ocr if settings.values["ocr"].get("engine") == "rapid" else _paddle_http
 
 
 def listing() -> list[Service]:
-    return [_ollama, ocr()]
+    """Every service, each OCR engine with its own, so either can be started by hand (PaddleOCR first)."""
+    return [_ollama, _paddle_http, _local_ocr]
 
 
 def get(id: str) -> Service | None:
