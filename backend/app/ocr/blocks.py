@@ -20,6 +20,10 @@ FLOW_FILL = 0.8
 # vertically (a margin note) is translated too, but as a block of its own that is drawn rotated.
 WORD = re.compile(r"(?<!\w)[^\W\d_]{3,}(?!\w)")
 VERTICAL_RATIO = 1.5
+LIST_MARKER = re.compile(r"\s*(\(\w{1,3}\)|\w{1,2}[.)]|§\s*\d+)\s+\S")  # "(1) Text", "a) Text", "3. Text"
+NUMBERED = re.compile(r"\s*(\(\w{1,3}\)|§\s*\d+)")  # a line that starts like this always begins a new block
+MAX_HANG = 3.0  # a hanging indent is at most this many line heights wide
+MIN_CONF = 0.75  # lines the OCR is less sure of stay as photographed
 
 
 def is_vertical(line: Line) -> bool:
@@ -28,8 +32,9 @@ def is_vertical(line: Line) -> bool:
 
 
 def is_kept(line: Line) -> bool:
-    """True when the line is left untouched by the translated PDF."""
-    return not WORD.search(line["text"])
+    """True when the line is left untouched by the translated PDF: no real word in it, or the OCR is unsure of it
+    (a handwritten initial or a stamp read as "Woul" would otherwise be erased and retyped as large gibberish)."""
+    return not WORD.search(line["text"]) or line.get("conf", 1.0) < MIN_CONF
 
 
 def thickness(line: Line) -> float:
@@ -127,10 +132,16 @@ def group_blocks(lines: list[Line], page_index: int = 0) -> list[Block]:
             gap = y0 - last["bbox"][3]
             gx0 = min(l["bbox"][0] for l in g)
             gx1 = max(l["bbox"][2] for l in g)
-            similar_height = max(h, lh) / max(1.0, min(h, lh)) < 1.45
+            # A paragraph's short last line has a lower box (no tall letters), so it may be smaller than the line above.
+            similar_height = max(h, lh) / max(1.0, min(h, lh)) < (1.7 if h < lh else 1.45)
             close_below = -0.5 * lh < gap < PARAGRAPH_GAP * max(h, lh)
             aligned = abs(x0 - gx0) < ALIGN_TOLERANCE * lh and x0 < gx1
-            if similar_height and close_below and aligned:
+            if not aligned and LIST_MARKER.match(g[0]["text"]) and x0 < gx1:
+                # Hanging indent: "(3) Text ..." and its continuation lines, which sit under the text, not the marker.
+                hang = g[1]["bbox"][0] if len(g) > 1 else g[0]["bbox"][0] + MAX_HANG * lh
+                aligned = (abs(x0 - hang) < ALIGN_TOLERANCE * lh if len(g) > 1
+                           else gx0 < x0 <= hang)
+            if similar_height and close_below and aligned and not NUMBERED.match(line["text"]):
                 target = g
                 break
         if target is None:

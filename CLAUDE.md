@@ -63,7 +63,12 @@ The pipeline for each document (`jobs.process`):
    or keeps its lines (addresses, sidebars, tables, lists), in which case its text holds `\n` and each
    translated line is placed on its source line. The thresholds are tuned from a real letter; see the
    constants at the top of the file.
-   **Kept lines:** a line with no real word in it (a number, a code like `04GKRU197_P`, a rule of underscores)
+   **Grouping details:** a line starting with a list marker (`(1)`, `§ 2`, `a)`) takes the indented lines under it as
+   its hanging-indent continuation (`LIST_MARKER`, `MAX_HANG`); a line starting `(n)` or `§ n` always begins a new block
+   (`NUMBERED`). Pages are deskewed before the filter (`scan/deskew.py`), because tilted lines make OCR boxes taller than
+   the text and overlap their neighbours. `paddle_ocr/server.py` uses `text_det_box_thresh=0.5` (the default 0.6 dropped
+   whole bold paragraphs); keep the default box padding, since less clips commas ("85,00" read as "85.00").
+   **Kept lines:** a line with no real word in it (a number, a code like `04GKRU197_P`, a rule of underscores), or that the OCR is unsure of (conf below `MIN_CONF` 0.75: a stamp or initials read as gibberish),
    becomes its own block with `keep: True` (`blocks.is_kept`). It is not translated, not erased and not
    retyped, so it stays exactly as photographed; its box still counts as ink the translated text must not
    grow over. **Vertical lines** (box taller than 1.5x its width, `blocks.is_vertical`) that contain real words

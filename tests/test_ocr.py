@@ -76,3 +76,23 @@ def test_paragraphs_lists_and_addresses():
 def test_join_text_keeps_hyphen_before_capital():
     assert join_text([_line("Kranken-", 0, 0, 1), _line("und Pflegeversicherung", 0, 25, 1)]) == \
         "Kranken- und Pflegeversicherung"
+
+
+def test_a_hanging_indent_paragraph_is_one_block_and_a_numbered_line_starts_a_new_one():
+    lines = [
+        _line("§ 4 Arbeitszeit und Pausen", 200, 100, 600),
+        _line("(1) Der Arbeitnehmer arbeitet an fünf Tagen in der Woche und", 200, 126, 1780),
+        _line("zwar von Montag bis Freitag in der Zeit von acht bis siebzehn", 260, 148, 1780),
+        _line("Uhr, soweit nichts anderes vereinbart wird.", 260, 170, 900),
+        _line("(2) Der Arbeitnehmer ist verpflichtet, Überstunden zu leisten.", 200, 260, 1780),
+    ]
+    texts = [b["text"] for b in group_blocks(lines)]
+    assert len(texts) == 3
+    assert texts[1].startswith("(1) Der Arbeitnehmer") and texts[1].endswith("vereinbart wird.")
+
+
+def test_a_line_the_ocr_is_unsure_of_stays_as_photographed():
+    sure = _line("Sehr geehrte Damen und Herren", 100, 100, 600)
+    stamp = {"text": "Woul", "conf": 0.6, "bbox": [900, 500, 1200, 700]}
+    blocks = group_blocks([sure, stamp])
+    assert [b.get("keep", False) for b in blocks] == [False, True]

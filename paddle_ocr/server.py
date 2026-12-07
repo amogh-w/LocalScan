@@ -31,7 +31,10 @@ def model():
             from paddleocr import PaddleOCR
 
             kwargs = dict(use_doc_orientation_classify=False, use_doc_unwarping=False,  # pages arrive dewarped
-                          use_textline_orientation=False, device=DEVICE)
+                          use_textline_orientation=False, device=DEVICE,
+                          # The default box threshold (0.6) dropped whole bold paragraphs of a tight contract page.
+                          # Keep the default box padding (unclip 1.5): less clips commas ("85,00" read as "85.00").
+                          text_det_box_thresh=0.5)
             if LANG:
                 kwargs["lang"] = LANG
             _model = PaddleOCR(**kwargs)

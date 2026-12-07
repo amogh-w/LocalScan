@@ -2,6 +2,7 @@
 import cv2
 import numpy as np
 
+from .deskew import deskew
 from .detect import Corners, order_points
 
 FILTERS = ("enhanced", "original", "grayscale", "bw")
@@ -139,4 +140,4 @@ def apply_filter(img: np.ndarray, name: str) -> np.ndarray:
 
 def process_page(img: np.ndarray, corners: Corners, rotation: int, filter_name: str,
                  max_long_edge: int = MAX_LONG_EDGE) -> np.ndarray:
-    return apply_filter(rotate(warp(img, corners, max_long_edge), rotation), filter_name)
+    return apply_filter(deskew(rotate(warp(img, corners, max_long_edge), rotation)), filter_name)

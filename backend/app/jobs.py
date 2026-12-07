@@ -36,7 +36,7 @@ _queue: "queue.Queue[tuple[str, bool, list[str] | None]]" = queue.Queue()  # (do
 
 
 # Bump when dewarping or filters change, so cached cleaned pages (and their OCR) are rebuilt.
-SCAN_VERSION = 2
+SCAN_VERSION = 3  # 3: pages are straightened (deskew) before the filter
 
 
 def clean_key(page: dict) -> str:

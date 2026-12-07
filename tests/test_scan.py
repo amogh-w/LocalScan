@@ -51,3 +51,18 @@ def test_enhanced_filter_keeps_solid_logos():
     logo = out[150:250, 650:850].reshape(-1, 3).mean(axis=0)
     assert logo[0] > logo[2] + 80, f"logo lost its colour: {logo}"
     assert abs(int(out[1200, 200].mean()) - int(out[1200, 800].mean())) < 20, "shadow not removed"
+
+
+def test_deskew_levels_tilted_text_lines():
+    import cv2
+
+    from app.scan.deskew import deskew, skew_angle
+
+    page = np.full((1400, 1000, 3), 255, np.uint8)
+    for y in range(120, 1300, 45):
+        cv2.line(page, (100, y), (900, y), (0, 0, 0), 7)  # a "text line"
+    m = cv2.getRotationMatrix2D((500, 700), 1.5, 1.0)
+    tilted = cv2.warpAffine(page, m, (1000, 1400), borderValue=(255, 255, 255))
+    assert abs(skew_angle(tilted) + 1.5) < 0.3
+    assert abs(skew_angle(deskew(tilted))) < 0.3
+    assert deskew(page) is page  # straight pages are left alone
