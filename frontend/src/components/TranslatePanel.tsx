@@ -48,7 +48,7 @@ function TranslateBadge({ doc, done, working }: { doc: Doc; done: number; workin
   );
 }
 
-async function copyText(get: () => Promise<{ text: string }>, what: string) {
+export async function copyText(get: () => Promise<{ text: string }>, what: string) {
   try {
     const { text } = await get();
     await navigator.clipboard.writeText(text);

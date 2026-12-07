@@ -201,14 +201,18 @@ for the Library and the document screen).
   when anything is selected). The sparkle and pencil buttons sit over the thumbnail. The footer is the
   three PDF buttons when the document is done, otherwise one next step ("Review & translate", "Add pages",
   "Open to retry"). The status badge shows only while queued, processing or failed.
-- **Document** (`pages/DocPage.tsx`): three panels split by scope. **Pages** (thumbnail grid, the add row, and a "..." menu with Sort with AI and Fix
-  order). **Page** (the crop editor with Crop / Preview / **Translated** tabs, then `PageTools`: color, detect, full,
-  rotate, move earlier or later, delete page, then the pager): everything that acts on the open page. **Document**
-  (`Organize` folder and tags, then `TranslatePanel`: the one filled Translate button, per-page progress, "Translate
-  this page", a "..." menu for translate again and the removals, then the PDFs): everything that acts on the whole
-  document. The name and its AI sparkle live in the header. A green tick on a thumbnail means that page is fully translated. From 1000px wide
-  all three show; below that they are tabs with a bottom bar (Pages / Page / Document). The editor sizes itself from its panel with
-  container query units (`cqw`/`cqh`), not from the window height.
+- **Document** (`pages/DocPage.tsx`): three panels split by scope. **Pages** (thumbnail grid; "Add photos" and PDF lead on a PC,
+  **Take photo** only on touch devices (`TOUCH`); files can be dropped on the column; the "..." menu has Sort with AI and Fix
+  order; an amber triangle marks a page the OCR read poorly). **Page** (view switch **Crop / Preview / Translated / Compare**,
+  remembered in `localscan_view`; the crop editor or the page; `PageTools`: colour, then icon buttons for edges, turn, move and
+  delete, shown only in Crop and Preview; the pager has a page-number field). **Document** (`Organize`: a folder picker and a
+  tag picker, both `Popover`s with search and create-from-typing; then `TranslatePanel`: honest status badge and progress bar
+  from the page counts, the one filled button, page squares with a key, "Copy text", a "hard to read" note, the PDFs always shown
+  and disabled until done, a "..." menu). The header has `EnginePills` (OCR engine and Ollama: green or red with a Start button,
+  polling `/api/health`) and a "..." menu (copy all translated text, shortcuts, trash). The name and its AI sparkle live in the
+  header. **Keyboard:** left/right pages, 1-4 views, T translate remaining, Z zoom, hold C to flash the original, ? lists them.
+  The translated page zooms on click (`ZoomView`). Below 1000px the panels are tabs with a bottom bar. The editor sizes itself
+  from its panel with container query units (`cqw`/`cqh`).
 - **PDF buttons**: `PdfLinks` in `components/common.tsx` is the only place PDFs are offered: Original,
   Translated, Side by side. Each opens inline in a new tab (`/files/<kind>?inline=true`, `target="_blank"`
   with `rel="noopener"`); the browser's viewer does save and print. There are no download buttons and the

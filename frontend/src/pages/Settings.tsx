@@ -45,7 +45,7 @@ export default function SettingsPage() {
         )}
       </header>
       <main className="content">
-        <AppearancePicker />
+        <Services onError={setError} />
         {error && <div className="alert tone-danger" role="alert"><CircleX className="size-5 shrink-0" />{error}</div>}
         {s && (
           <>
@@ -142,7 +142,7 @@ export default function SettingsPage() {
           </>
         )}
 
-        <Services onError={setError} />
+        <AppearancePicker />
       </main>
     </div>
   );

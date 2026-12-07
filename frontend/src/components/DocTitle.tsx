@@ -1,4 +1,3 @@
-import { Sparkles } from "lucide-react";
 import { api, type Doc } from "../api";
 import { AiRenameButton, AiSuggestion, useAiRename } from "./AiRename";
 import NameEditor from "./NameEditor";
@@ -24,11 +23,6 @@ export default function DocTitle({ doc, onChange, onError }: Props) {
   return (
     <div className="doc-title">
       <div className="doc-title-row">
-        {doc.name_source === "ai" && (
-          <span className="ai-mark" title="Named by AI">
-            <Sparkles />
-          </span>
-        )}
         <NameEditor value={doc.name} onSave={rename} label="Document name" />
         <AiRenameButton ai={ai} doc={doc} />
       </div>

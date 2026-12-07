@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Camera, ChevronLeft, ChevronRight, Ellipsis, Crop, Eye, FileUp, 
+  Camera, ChevronLeft, ChevronRight, Columns2, Copy, Ellipsis, Crop, Eye, FileUp, Keyboard,
   Images, Languages, LayoutGrid, ListOrdered, LoaderCircle, 
-  Check, FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, SlidersHorizontal, Split, Trash2, Undo2, X, type LucideIcon,
+  Check, FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, SlidersHorizontal, Split, Trash2, TriangleAlert, Undo2, X, type LucideIcon,
 } from "lucide-react";
 import { api, flattenFolders, imageUrl, prepareImage, previewUrl, translatedUrl, type Doc, type PageTranslation, type Folder, type Page, type Point } from "../api";
 import ContextMenu, { type MenuItem } from "../components/ContextMenu";
@@ -12,9 +12,15 @@ import DocTitle from "../components/DocTitle";
 import PageTools from "../components/PageTools";
 import Organize from "../components/Organize";
 import ProgressCard from "../components/ProgressCard";
-import TranslatePanel from "../components/TranslatePanel";
+import TranslatePanel, { copyText, hardToRead } from "../components/TranslatePanel";
+import EnginePills from "../components/EnginePills";
+import ZoomView from "../components/ZoomView";
 import SortPages, { type SortResult } from "../components/SortPages";
 import { AsyncButton } from "../components/common";
+
+type Mode = "crop" | "preview" | "translated" | "compare";
+const MODES: Mode[] = ["crop", "preview", "translated", "compare"];
+const TOUCH = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches; // a phone or tablet: Take photo makes sense
 
 const FULL: Point[] = [
   [0, 0],
@@ -34,7 +40,17 @@ const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
 export default function DocPage({ id }: { id: string }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [mode, setMode] = useState<"crop" | "preview" | "translated">("crop");
+  const [mode, setModeState] = useState<Mode>(() => {
+    const saved = localStorage.getItem("localscan_view");
+    return MODES.includes(saved as Mode) ? (saved as Mode) : "crop";
+  });
+  const setMode = (m: Mode) => (localStorage.setItem("localscan_view", m), setModeState(m)); // the reading view sticks while you page through
+  const [zoom, setZoom] = useState<string | null>(null);
+  const [flash, setFlash] = useState(false); // hold C: the original on top of the translation
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [dropping, setDropping] = useState(false);
+  const [docMenu, setDocMenu] = useState<{ x: number; y: number } | null>(null);
+  const shortcuts = useRef<{ go: (i: number) => void; index: number; count: number; translate: () => void; zoomPage: () => void } | undefined>(undefined);
   const [tstat, setTstat] = useState<Record<string, PageTranslation>>({}); // saved translation per page
   const [tab, setTab] = useState<Tab>("pages");
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
@@ -77,6 +93,31 @@ export default function DocPage({ id }: { id: string }) {
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [picked.size]);
+
+  // Keyboard: arrows turn pages, 1-4 pick the view, T translates, Z zooms, hold C flashes the original, ? lists them.
+  useEffect(() => {
+    const typing = (t: EventTarget | null) => t instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+    const down = (e: KeyboardEvent) => {
+      if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.repeat && e.key.toLowerCase() === "c") return;
+      const s = shortcuts.current;
+      if (!s) return;
+      const k = e.key;
+      if (k === "ArrowRight" && s.index < s.count - 1) s.go(s.index + 1);
+      else if (k === "ArrowLeft" && s.index > 0) s.go(s.index - 1);
+      else if (k >= "1" && k <= "4") setMode(MODES[Number(k) - 1]);
+      else if (k === "t" || k === "T") s.translate();
+      else if (k === "z" || k === "Z") s.zoomPage();
+      else if (k === "c" || k === "C") setFlash(true);
+      else if (k === "?") setKeysOpen((o) => !o);
+      else if (k === "Escape") setKeysOpen(false);
+      else return;
+      if (k.startsWith("Arrow") || k === "?") e.preventDefault();
+    };
+    const up = (e: KeyboardEvent) => (e.key === "c" || e.key === "C") && setFlash(false);
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => (window.removeEventListener("keydown", down), window.removeEventListener("keyup", up));
+  }, []);
 
   // Poll while the backend is working.
   const busy = doc?.status === "queued" || doc?.status === "processing";
@@ -178,7 +219,7 @@ export default function DocPage({ id }: { id: string }) {
     });
   };
 
-  const addPhotos = async (files: FileList | null) => {
+  const addPhotos = async (files: ArrayLike<File> | null) => {
     if (!files?.length) return;
     const list = Array.from(files);
     setUploading({ done: 0, total: list.length });
@@ -196,7 +237,7 @@ export default function DocPage({ id }: { id: string }) {
     setUploading(null);
   };
 
-  const importPdf = async (files: FileList | null) => {
+  const importPdf = async (files: ArrayLike<File> | null) => {
     const f = files?.[0];
     if (!f) return;
     setUploading({ done: 0, total: 1 });
@@ -320,25 +361,55 @@ export default function DocPage({ id }: { id: string }) {
     setTab("page");
   };
   const goTo = (i: number) => doc.pages[i] && setSelected(doc.pages[i].id);
+  const imageFor = (big = false) => !page ? null : mode === "translated" && stat && stat.done > 0
+    ? translatedUrl(id, page.id, stat.done, big ? 2400 : 1200) : previewUrl(id, page, big ? 2400 : 1200);
+  shortcuts.current = {
+    go: goTo, index, count: doc.pages.length,
+    translate: () => { if (!busy && doc.pages.length) translateAll(false); },
+    zoomPage: () => { const src = imageFor(true); if (src && mode !== "crop") setZoom(src); },
+  };
+  const jumpTo = (v: string) => {
+    const n = parseInt(v, 10);
+    if (n >= 1 && n <= doc.pages.length) goTo(n - 1);
+  };
+
+  const onDropFiles = (e: React.DragEvent) => {
+    setDropping(false);
+    const files = Array.from(e.dataTransfer.files);
+    if (!files.length) return; // a thumbnail being reordered, not files
+    e.preventDefault();
+    if (busy) return;
+    const images = files.filter((f) => f.type.startsWith("image/"));
+    const pdf = files.find((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    (async () => {
+      if (images.length) await addPhotos(images);
+      if (pdf) await importPdf([pdf]);
+    })();
+  };
 
   const addButtons = (
-    <div className="add-grid">
-      <label className={`btn btn-tinted${busy ? " pointer-events-none opacity-40" : ""}`} title="Take a photo">
-        <Camera /> Take photo
-        <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
-          onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />
-      </label>
-      <label className={`btn btn-gray${busy ? " pointer-events-none opacity-40" : ""}`} title="Choose photos" aria-label="Choose photos">
-        <Images /> Photos
-        <input type="file" accept="image/*" multiple hidden disabled={busy}
-          onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />
-      </label>
-      <label className={`btn btn-gray${busy ? " pointer-events-none opacity-40" : ""}`} title="Import PDF" aria-label="Import PDF">
-        <FileUp /> PDF
-        <input type="file" accept="application/pdf" hidden disabled={busy}
-          onChange={(e) => (importPdf(e.target.files), (e.target.value = ""))} />
-      </label>
-    </div>
+    <>
+      <div className="add-grid">
+        {TOUCH && (
+          <label className={`btn btn-tinted${busy ? " pointer-events-none opacity-40" : ""}`} title="Take a photo">
+            <Camera /> Take photo
+            <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
+              onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />
+          </label>
+        )}
+        <label className={`btn ${TOUCH ? "btn-gray" : "btn-tinted"}${busy ? " pointer-events-none opacity-40" : ""}`} title="Choose photos" aria-label="Choose photos">
+          <Images /> {TOUCH ? "Photos" : "Add photos"}
+          <input type="file" accept="image/*" multiple hidden disabled={busy}
+            onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />
+        </label>
+        <label className={`btn btn-gray${busy ? " pointer-events-none opacity-40" : ""}`} title="Import PDF" aria-label="Import PDF">
+          <FileUp /> PDF
+          <input type="file" accept="application/pdf" hidden disabled={busy}
+            onChange={(e) => (importPdf(e.target.files), (e.target.value = ""))} />
+        </label>
+      </div>
+      {!TOUCH && <p className="muted small drop-hint">or drop photos and PDFs here</p>}
+    </>
   );
 
   return (
@@ -346,15 +417,27 @@ export default function DocPage({ id }: { id: string }) {
       <Header
         title={<DocTitle doc={doc} onChange={setDoc} onError={setError} />}
         right={
-          <AsyncButton className="btn btn-icon btn-plain" onClick={removeDoc} disabled={busy} ariaLabel="Move document to the trash"
-            title="Move document to the trash" icon={<Trash2 />} />
+          <>
+            <EnginePills />
+            <button className="btn btn-icon btn-plain" aria-haspopup="menu" aria-label="More document actions" title="More"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                setDocMenu({ x: r.right - 250, y: r.bottom + 4 });
+              }}>
+              <Ellipsis />
+            </button>
+          </>
         }
       />
       {error && <p className="error banner" role="alert">{error}</p>}
 
       <div className={`workspace show-${tab}`}>
         {/* Pages: thumbnail grid */}
-        <aside className="panel pages-panel">
+        <aside className="panel pages-panel"
+          onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDropping(true); } }}
+          onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false); }}
+          onDrop={onDropFiles}>
+          {dropping && <div className="drop-overlay"><div>Drop to add pages<br /><span className="muted small">photos or a PDF</span></div></div>}
           <div className="panel-head">
             <h2>Pages</h2>
             {picked.size > 0 ? (
@@ -416,6 +499,7 @@ export default function DocPage({ id }: { id: string }) {
                   <img src={previewUrl(id, p, 300)} alt="" loading="lazy" />
                   <span className="num">{i + 1}</span>
                   {translatedPage(tstat[p.id]) && <span className="tick" title="Translated"><Check /></span>}
+                  {hardToRead(tstat[p.id]) && <span className="warn-mark" title="Hard to read: some lines are left as photographed"><TriangleAlert /></span>}
                 </button>
               ))}
             </div>
@@ -427,9 +511,10 @@ export default function DocPage({ id }: { id: string }) {
           {page ? (
             <>
               <Seg label="View" value={mode} onChange={setMode} options={[
-                { id: "crop", label: <><Crop /> Crop</> },
-                { id: "preview", label: <><Eye /> Preview</> },
-                { id: "translated", label: <><Languages /> Translated</> },
+                { id: "crop", label: <><Crop /> Crop</>, title: "Crop (1)" },
+                { id: "preview", label: <><Eye /> Preview</>, title: "Preview (2)" },
+                { id: "translated", label: <><Languages /> Translated</>, title: "Translated (3)" },
+                { id: "compare", label: <><Columns2 /> Compare</>, title: "Original and translation side by side (4)" },
               ]} />
               <div className="stage">
                 {mode === "crop" ? (
@@ -443,7 +528,16 @@ export default function DocPage({ id }: { id: string }) {
                   />
                 ) : mode === "translated" ? (
                   stat && stat.done > 0 ? (
-                    <img className="preview" src={translatedUrl(id, page.id, stat.done)} alt="Translated page" />
+                    <>
+                      <img className="preview stage-img" src={translatedUrl(id, page.id, stat.done)} alt="Translated page"
+                        title="Click to zoom (Z). Hold C to see the original." onClick={() => setZoom(imageFor(true))} />
+                      <div className="stage-overlay">
+                        {hardToRead(stat) && <span className="glass-chip warn"><TriangleAlert /> Hard to read</span>}
+                        <button type="button" className="glass-chip" onClick={() => copyText(() => api.pageText(id, page.id), `page ${index + 1}`)}>
+                          <Copy /> Copy text
+                        </button>
+                      </div>
+                    </>
                   ) : (
                     <div className="translated-empty">
                       <div className="te-icon">{busy ? <LoaderCircle className="spin" /> : <Languages />}</div>
@@ -468,11 +562,29 @@ export default function DocPage({ id }: { id: string }) {
                       )}
                     </div>
                   )
+                ) : mode === "compare" ? (
+                  <div className="compare">
+                    <figure>
+                      <figcaption>Original</figcaption>
+                      <img src={previewUrl(id, page)} alt="Original page" onClick={() => setZoom(previewUrl(id, page, 2400))} />
+                    </figure>
+                    <figure>
+                      <figcaption>{stat && stat.done > 0 ? "Translated" : "Translated (not yet)"}</figcaption>
+                      {stat && stat.done > 0 ? (
+                        <img src={translatedUrl(id, page.id, stat.done)} alt="Translated page" onClick={() => setZoom(translatedUrl(id, page.id, stat.done, 2400))} />
+                      ) : (
+                        <img className="dim" src={previewUrl(id, page)} alt="Not translated yet" />
+                      )}
+                    </figure>
+                  </div>
                 ) : (
-                  <img className="preview" src={previewUrl(id, page)} alt="Preview" />
+                  <img className="preview stage-img" src={previewUrl(id, page)} alt="Preview" title="Click to zoom (Z)" onClick={() => setZoom(imageFor(true))} />
+                )}
+                {flash && mode !== "crop" && (
+                  <div className="flash-original"><img src={previewUrl(id, page)} alt="Original page" /></div>
                 )}
               </div>
-              {mode !== "translated" && (
+              {(mode === "crop" || mode === "preview") && (
                 <PageTools filter={page.filter} index={index} count={doc.pages.length} busy={!!busy}
                   onFilter={(filter) => updatePage(page, { filter })}
                   onDetect={() => run(async () => {
@@ -490,12 +602,16 @@ export default function DocPage({ id }: { id: string }) {
                   <ChevronLeft />
                 </button>
                 <span className="pager-label">
-                  Page <b>{index + 1}</b> of {doc.pages.length}
+                  Page{" "}
+                  <input key={page.id} className="field pager-jump" defaultValue={index + 1} inputMode="numeric" aria-label="Go to page"
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} onBlur={(e) => jumpTo(e.target.value)} />{" "}
+                  of {doc.pages.length}
                 </span>
                 <button className="btn btn-icon btn-sm btn-gray" disabled={index >= doc.pages.length - 1} onClick={() => goTo(index + 1)}
                   aria-label="Next page" title="Next page">
                   <ChevronRight />
                 </button>
+                <span className="pager-keys">use <kbd>←</kbd> <kbd>→</kbd></span>
               </nav>
             </>
           ) : (
@@ -519,6 +635,25 @@ export default function DocPage({ id }: { id: string }) {
         </aside>
       </div>
 
+      {zoom && <ZoomView src={zoom} onClose={() => setZoom(null)} />}
+      {keysOpen && (
+        <div className="keys-card" role="dialog" aria-label="Keyboard shortcuts">
+          <h4>Keyboard</h4>
+          <div><span><kbd>←</kbd> <kbd>→</kbd></span><span>previous / next page</span></div>
+          <div><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span><span>Crop, Preview, Translated, Compare</span></div>
+          <div><span><kbd>T</kbd></span><span>translate the remaining pages</span></div>
+          <div><span>hold <kbd>C</kbd></span><span>show the original</span></div>
+          <div><span><kbd>Z</kbd></span><span>zoom the page</span></div>
+          <div><span><kbd>?</kbd> <kbd>Esc</kbd></span><span>show / hide this</span></div>
+        </div>
+      )}
+      {docMenu && (
+        <ContextMenu x={docMenu.x} y={docMenu.y} onClose={() => setDocMenu(null)} items={[
+          { label: "Copy the translated text", icon: <Copy />, onSelect: () => copyText(() => api.docText(id), "all pages") },
+          { label: "Keyboard shortcuts", icon: <Keyboard />, onSelect: () => setKeysOpen(true) },
+          { label: "Move to the trash", icon: <Trash2 />, danger: true, disabled: !!busy, onSelect: () => removeDoc() },
+        ]} />
+      )}
       {sorting && <SortPages doc={doc} split={sorting === "split"} onClose={() => setSorting(null)} onApplied={applied} />}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.ids)} onClose={() => setMenu(null)} />}
       {pagesMenu && (
