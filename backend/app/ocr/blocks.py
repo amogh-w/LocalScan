@@ -22,6 +22,7 @@ WORD = re.compile(r"(?<!\w)[^\W\d_]{3,}(?!\w)")
 VERTICAL_RATIO = 1.5
 LIST_MARKER = re.compile(r"\s*(\(\w{1,3}\)|\w{1,2}[.)]|§\s*\d+)\s+\S")  # "(1) Text", "a) Text", "3. Text"
 NUMBERED = re.compile(r"\s*(\(\w{1,3}\)|§\s*\d+)")  # a line that starts like this always begins a new block
+MARKER_ONLY = re.compile(r"\(\w{1,3}\)|\w{1,2}[.)]|§\s*\d+")  # a list marker alone in its box
 MAX_HANG = 3.0  # a hanging indent is at most this many line heights wide
 MIN_CONF = 0.75  # lines the OCR is less sure of stay as photographed
 
@@ -114,6 +115,18 @@ def _flows(lines: list[Line]) -> bool:
                for l in lines[:-1])
 
 
+def _marked_starts(kept: list[Line], lines: list[Line]) -> set[int]:
+    """Lines that begin a numbered paragraph although the OCR read the "(2)" marker as a box of its own (a wide
+    gap before the text): a marker-only box on the same row, to the left."""
+    markers = [m for m in kept if MARKER_ONLY.fullmatch(m["text"].strip())]
+    out: set[int] = set()
+    for line in lines:
+        cy, h = _cy(line), _height(line)
+        if any(abs(_cy(m) - cy) < 0.6 * h and m["bbox"][2] <= line["bbox"][0] + 0.5 * h for m in markers):
+            out.add(id(line))
+    return out
+
+
 def group_blocks(lines: list[Line], page_index: int = 0) -> list[Block]:
     lines = [l for l in merge_same_row(lines) if l["text"].strip()]
     kept = [l for l in lines if is_kept(l)]
@@ -121,6 +134,7 @@ def group_blocks(lines: list[Line], page_index: int = 0) -> list[Block]:
     vertical = [l for l in rest if is_vertical(l)]  # each its own block, never merged with horizontal text
     lines = [l for l in rest if not is_vertical(l)]
     lines.sort(key=lambda l: (l["bbox"][1], l["bbox"][0]))
+    starts = _marked_starts(kept, lines)
     groups: list[list[Line]] = []
     for line in lines:
         x0, y0, x1, _ = line["bbox"]
@@ -141,7 +155,7 @@ def group_blocks(lines: list[Line], page_index: int = 0) -> list[Block]:
                 hang = g[1]["bbox"][0] if len(g) > 1 else g[0]["bbox"][0] + MAX_HANG * lh
                 aligned = (abs(x0 - hang) < ALIGN_TOLERANCE * lh if len(g) > 1
                            else gx0 < x0 <= hang)
-            if similar_height and close_below and aligned and not NUMBERED.match(line["text"]):
+            if similar_height and close_below and aligned and not NUMBERED.match(line["text"]) and id(line) not in starts:
                 target = g
                 break
         if target is None:

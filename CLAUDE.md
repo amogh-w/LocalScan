@@ -68,6 +68,14 @@ The pipeline for each document (`jobs.process`):
    (`NUMBERED`). Pages are deskewed before the filter (`scan/deskew.py`), because tilted lines make OCR boxes taller than
    the text and overlap their neighbours. `paddle_ocr/server.py` uses `text_det_box_thresh=0.5` (the default 0.6 dropped
    whole bold paragraphs); keep the default box padding, since less clips commas ("85,00" read as "85.00").
+   A "(2)" the OCR read as a box of its own (a kept line) still marks the text line to its right as a paragraph start.
+   **OCR settings** (`paddle_ocr/server.py`) were chosen with `scripts/ocr_benchmark.py` (synthetic German contract pages
+   with known text under tilt, blur, low resolution and waviness, plus real pages scored by ink coverage; `--make` in the
+   app venv, `--pages` / `--real` in the Paddle venv). Findings: reading is the same (99.5% of text, 99% of numbers) for
+   every detection size, threshold and v6 variant; unwarping (`use_doc_unwarping`) wrecks text (99% to 37%) and page
+   orientation adds missed ink; PP-OCRv5 models are worse; wider box padding (unclip 1.7) doubles overlaps and 1.4 loses
+   commas after JPEG ("85,00" read "85.00"), so 1.5; box 0.45 and thresh 0.2 are the detector's own values; textline
+   orientation raises confidence at no cost. What decides layout quality is grouping and deskew, not these settings.
    **Kept lines:** a line with no real word in it (a number, a code like `04GKRU197_P`, a rule of underscores), or that the OCR is unsure of (conf below `MIN_CONF` 0.75: a stamp or initials read as gibberish),
    becomes its own block with `keep: True` (`blocks.is_kept`). It is not translated, not erased and not
    retyped, so it stays exactly as photographed; its box still counts as ink the translated text must not

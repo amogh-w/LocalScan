@@ -30,11 +30,13 @@ def model():
         if _model is None:
             from paddleocr import PaddleOCR
 
-            kwargs = dict(use_doc_orientation_classify=False, use_doc_unwarping=False,  # pages arrive dewarped
-                          use_textline_orientation=False, device=DEVICE,
-                          # The default box threshold (0.6) dropped whole bold paragraphs of a tight contract page.
-                          # Keep the default box padding (unclip 1.5): less clips commas ("85,00" read as "85.00").
-                          text_det_box_thresh=0.5)
+            # Settings chosen with scripts/ocr_benchmark.py (synthetic pages with known text under damage, plus real pages):
+            # - the detector's own thresholds (thresh 0.2, box 0.45); PaddleOCR's wrapper overrides box with 0.6, which dropped
+            #   whole bold paragraphs. Box padding 1.5: 1.4 loses commas after JPEG ("85,00" read "85.00"), 1.7 doubles overlaps;
+            # - textline orientation on: more confident reads, same speed;
+            # - doc orientation and unwarping off: pages arrive straightened, and unwarping wrecked the text (99% to 37%).
+            kwargs = dict(use_doc_orientation_classify=False, use_doc_unwarping=False, use_textline_orientation=True,
+                          device=DEVICE, text_det_thresh=0.2, text_det_box_thresh=0.45, text_det_unclip_ratio=1.5)
             if LANG:
                 kwargs["lang"] = LANG
             _model = PaddleOCR(**kwargs)

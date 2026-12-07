@@ -96,3 +96,14 @@ def test_a_line_the_ocr_is_unsure_of_stays_as_photographed():
     stamp = {"text": "Woul", "conf": 0.6, "bbox": [900, 500, 1200, 700]}
     blocks = group_blocks([sure, stamp])
     assert [b.get("keep", False) for b in blocks] == [False, True]
+
+
+def test_a_marker_read_as_its_own_box_still_starts_a_paragraph():
+    lines = [
+        _line("(1)", 200, 100, 250), _line("Der Arbeitnehmer arbeitet an fünf Tagen in der Woche und zwar", 280, 100, 1780),
+        _line("von Montag bis Freitag in der Zeit von acht bis siebzehn Uhr.", 280, 124, 1700),
+        _line("(2)", 200, 160, 250), _line("Der Arbeitnehmer ist verpflichtet, Überstunden zu leisten, soweit", 280, 160, 1780),
+        _line("dies erforderlich ist und die gesetzlichen Grenzen gewahrt bleiben.", 280, 184, 1650),
+    ]
+    text_blocks = [b["text"] for b in group_blocks(lines) if not b.get("keep")]
+    assert len(text_blocks) == 2 and text_blocks[0].endswith("siebzehn Uhr.") and text_blocks[1].startswith("Der Arbeitnehmer ist")
