@@ -14,7 +14,7 @@ import numpy as np
 from . import imaging, storage
 from .db import blobs
 from .config import settings
-from .ocr.blocks import group_blocks
+from .ocr.blocks import MIN_CONF, group_blocks
 from .languages import ocr_code, scan_names, target_language
 from .ocr.registry import get_ocr
 from .render.pdf import RenderPage, build_scan_pdf, build_side_by_side_pdf, build_translated_pdf
@@ -262,8 +262,39 @@ def translation_status(doc_id: str) -> dict[str, dict]:
         else:
             per_page[p["id"]] = (True, [ck(b["text"]) for b in _text_blocks(group_blocks(p["lines"]))])
     cache = storage.cached_translations(k for _, keys in per_page.values() for k in keys)
-    return {pid: {"read": read, "total": len(keys), "done": sum(k in cache for k in keys)}
+    pages = {p["id"]: p for p in storage.load_doc(doc_id)["pages"]}
+    return {pid: {"read": read, "total": len(keys), "done": sum(k in cache for k in keys), **_quality(pages[pid])}
             for pid, (read, keys) in per_page.items()}
+
+
+LOW_RES = 1100  # a photo whose long side is below this many pixels is too small to read reliably
+
+
+def _quality(page: dict) -> dict:
+    """How well the page was read: lines the OCR is unsure of (left as photographed) and a too-small photo."""
+    lines = page.get("lines") or []
+    return {"lines": len(lines), "unsure": sum(l.get("conf", 1.0) < MIN_CONF for l in lines),
+            "low_res": max(page.get("width", 0), page.get("height", 0)) < LOW_RES}
+
+
+BLANK = "\n\n"  # a blank line between paragraphs
+
+
+def page_text(page: dict) -> str:
+    """The page's translation as plain text, paragraphs separated by a blank line (source text where not translated)."""
+    _, translations = page_translations(page)
+    return BLANK.join(t.strip() for t in translations if t.strip())
+
+
+def document_text(doc: dict) -> str:
+    """Every read page's text with a "Page N" heading, for copying the whole translation."""
+    parts = []
+    for i, p in enumerate(doc["pages"], 1):
+        try:
+            parts.append(f"Page {i}{BLANK}{page_text(p)}")
+        except LookupError:
+            parts.append(f"Page {i}{BLANK}(not read yet)")
+    return (BLANK + "\n").join(parts)
 
 
 def page_translations(page: dict) -> tuple[list, list[str]]:

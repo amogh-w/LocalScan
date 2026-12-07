@@ -258,6 +258,15 @@ svg.lucide { flex: none; }
 .page-dot:active { transform: scale(0.95); }
 .page-dot.on { background: color-mix(in srgb, var(--ctp-green) 25%, transparent); color: var(--ctp-green); }
 .page-dot.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.page-dot.warn { background: color-mix(in srgb, var(--ctp-yellow) 28%, transparent); color: var(--ctp-yellow); }
+.page-dot.warn.on { background: color-mix(in srgb, var(--ctp-yellow) 28%, transparent); color: var(--ctp-yellow); }
+.dots-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; }
+.key-sq { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px; vertical-align: -1px; margin-right: 3px; background: var(--ctp-surface1); }
+.key-sq.on { background: var(--ctp-green); }
+.key-sq.warn { background: var(--ctp-yellow); }
+.key-sq.cur { background: transparent; outline: 2px solid var(--accent); outline-offset: 0; }
+.page-box { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--ctp-surface0); padding-top: 10px; margin-top: 4px; }
+.pdf-box { display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--ctp-surface0); padding-top: 10px; }
 
 /* Narrow: one panel at a time + bottom tab bar */
 .doc-tabbar { flex: none; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }

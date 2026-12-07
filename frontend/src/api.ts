@@ -81,6 +81,9 @@ export interface PageTranslation {
   read: boolean;
   done: number;
   total: number;
+  lines?: number; // OCR lines read on the page
+  unsure?: number; // of those, lines the OCR was unsure of (left as photographed)
+  low_res?: boolean; // the photo is too small to read reliably
 }
 
 export interface Settings {
@@ -199,6 +202,8 @@ export const api = {
     req<Doc>("POST", `${d(id)}/pages/${pid}/translate${force ? "?force=true" : ""}`),
   clearPageTranslation: (id: string, pid: string) => req<Doc>("DELETE", `${d(id)}/pages/${pid}/translation`),
   clearTranslations: (id: string) => req<Doc>("DELETE", `${d(id)}/translations`),
+  pageText: (id: string, pid: string) => req<{ text: string }>("GET", `${d(id)}/pages/${pid}/text`),
+  docText: (id: string) => req<{ text: string }>("GET", `${d(id)}/text`),
   translationStatus: (id: string) => req<Record<string, PageTranslation>>("GET", `${d(id)}/translation-status`),
   getSettings: () => req<Settings>("GET", "/api/settings"),
   putSettings: (patch: Partial<Pick<Settings, "ollama_model" | "ollama_url" | "paddle_url">> & { ocr_engine?: string; scan_languages?: string[]; translate_to?: string; images?: Record<string, number>; export?: Record<string, number | string> }) =>

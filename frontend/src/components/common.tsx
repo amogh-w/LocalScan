@@ -69,17 +69,28 @@ const PDFS: { kind: OutputKind; short: string; full: string; icon: LucideIcon }[
  * Opens a finished document's PDFs in a new tab (the browser's viewer can save or print them).
  * "row" is three compact buttons for cards; "stack" is full-width rows for the options panel.
  */
-export function PdfLinks({ doc, layout = "row" }: { doc: Doc; layout?: "row" | "stack" }) {
+export function PdfLinks({ doc, layout = "row", disabled = false }: { doc: Doc; layout?: "row" | "stack"; disabled?: boolean }) {
+  // `disabled` shows all three before they exist, so people learn they are coming (and why they are not clickable yet).
   return (
     <div className={`pdf-links ${layout === "row" ? "cols" : "stack"}`}>
-      {PDFS.filter((p) => doc.outputs[p.kind]).map((p) => (
-        <a key={p.kind} className={`btn ${layout === "row" ? "btn-sm " : ""}${p.kind === "translated" ? "btn-tinted" : "btn-gray"}`} href={fileUrl(doc.id, p.kind, true)}
-          target="_blank" rel="noopener" title={`${p.full}: opens in a new tab`} aria-label={`${p.full} (opens in a new tab)`}>
-          <p.icon />
-          <span>{layout === "stack" ? p.full : p.short}</span>
-          {layout === "stack" && <ExternalLink className="ext" aria-hidden="true" />}
-        </a>
-      ))}
+      {PDFS.filter((p) => disabled || doc.outputs[p.kind]).map((p) => {
+        const cls = `btn ${layout === "row" ? "btn-sm " : ""}${p.kind === "translated" ? "btn-tinted" : "btn-gray"}`;
+        const inner = (
+          <>
+            <p.icon />
+            <span>{layout === "stack" ? p.full : p.short}</span>
+            {layout === "stack" && !disabled && <ExternalLink className="ext" aria-hidden="true" />}
+          </>
+        );
+        return disabled ? (
+          <button key={p.kind} type="button" className={cls} disabled title={`${p.full}: available when every page is translated`}>{inner}</button>
+        ) : (
+          <a key={p.kind} className={cls} href={fileUrl(doc.id, p.kind, true)}
+            target="_blank" rel="noopener" title={`${p.full}: opens in a new tab`} aria-label={`${p.full} (opens in a new tab)`}>
+            {inner}
+          </a>
+        );
+      })}
     </div>
   );
 }

@@ -7,9 +7,12 @@ import {
 interface ConfirmOptions { title: string; text?: string; ok?: string; icon?: string; danger?: boolean }
 declare global {
   interface Window {
-    UI: { confirm(o: ConfirmOptions): Promise<boolean> };
+    UI: { confirm(o: ConfirmOptions): Promise<boolean>; toast(msg: string, kind?: "info" | "success" | "error"): void };
   }
 }
+
+/** A short message that fades by itself (the kit's toast). */
+export const toast = (msg: string, kind: "info" | "success" | "error" = "info") => window.UI.toast(msg, kind);
 
 /** The kit's confirmation modal. Use it before anything disruptive or hard to undo. */
 export const ask = (o: ConfirmOptions) => window.UI.confirm(o);

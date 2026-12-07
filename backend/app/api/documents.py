@@ -504,6 +504,22 @@ def translation_status(doc_id: str):
     return jobs.translation_status(doc_id)
 
 
+@router.get("/{doc_id}/pages/{page_id}/text")
+def page_text(doc_id: str, page_id: str):
+    """The page's translation as plain text, to copy."""
+    page = _page(_doc(doc_id), page_id)
+    try:
+        return {"text": jobs.page_text(page)}
+    except LookupError:
+        raise HTTPException(404, "this page has not been read yet")
+
+
+@router.get("/{doc_id}/text")
+def document_text(doc_id: str):
+    """The translation of every page as plain text, to copy."""
+    return {"text": jobs.document_text(_doc(doc_id))}
+
+
 @router.get("/{doc_id}/pages/{page_id}/translated")
 def translated_image(doc_id: str, page_id: str, max: int = Query(1200, ge=200, le=3000)):
     """The page with its translation drawn in (what the translated PDF shows), rendered on demand."""

@@ -22,8 +22,8 @@ def test_translating_one_page_reads_and_translates_only_that_page(setup):
     doc = storage.load_doc(doc_id)
     assert doc["status"] == "draft" and doc["outputs"] == {}  # no PDFs from a single page
     status = jobs.translation_status(doc_id)
-    assert status[first] == {"read": True, "total": 1, "done": 1}
-    assert status[second] == {"read": False, "total": 0, "done": 0}  # not read yet
+    assert {k: status[first][k] for k in ("read", "total", "done")} == {"read": True, "total": 1, "done": 1}
+    assert {k: status[second][k] for k in ("read", "total", "done")} == {"read": False, "total": 0, "done": 0}  # not read yet
 
 
 def test_translate_all_reuses_the_page_that_is_already_done(setup):
@@ -107,3 +107,19 @@ def test_the_real_queue_carries_force_and_the_pages(setup):
     assert jobs._queue.get_nowait() == (doc_id, True, [second])
     assert jobs._queue.get_nowait() == (doc_id, False, None)
     assert storage.load_doc(doc_id)["status"] == "queued"
+
+
+def test_a_pages_text_can_be_copied_and_its_reading_quality_is_reported(setup):
+    doc_id, first, second, ocr, translator = two_pages(setup)
+    jobs.process(doc_id, page_ids=[first])
+    page = storage.find_page(storage.load_doc(doc_id), first)
+    assert documents.page_text(doc_id, first)["text"]  # the translated paragraph
+    with pytest.raises(HTTPException) as e:
+        documents.page_text(doc_id, second)  # not read yet
+    assert e.value.status_code == 404
+    text = documents.document_text(doc_id)["text"]
+    assert "Page 1" in text and "Page 2" in text and "(not read yet)" in text
+    q = jobs.translation_status(doc_id)[first]
+    assert q["lines"] == 1 and q["unsure"] == 0 and "low_res" in q
+    page["lines"][0]["conf"] = 0.4
+    assert jobs._quality(page)["unsure"] == 1
