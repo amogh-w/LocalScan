@@ -242,9 +242,22 @@ svg.lucide { flex: none; }
 .opt-group h3 svg { width: 0.9375rem; height: 0.9375rem; color: var(--accent); }
 .field-label { font-size: 0.8125rem; color: var(--ctp-subtext1); }
 .labelled-block { display: flex; flex-direction: column; gap: 6px; }
-.tag-add { display: flex; gap: 8px; }
 .tag-add .field { flex: 1; min-width: 0; }
-.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-list { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.picker-btn { width: 100%; justify-content: flex-start; gap: 8px; }
+.picker-btn .picker-name { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picker-btn .picker-caret { margin-left: auto; opacity: 0.7; }
+.add-chip { border: 1px dashed var(--ctp-surface2); color: var(--ctp-subtext1); }
+.popover { position: fixed; z-index: 70; padding: 8px; }
+.popover .pop-search { width: 100%; margin-bottom: 6px; }
+.pop-list { display: flex; flex-direction: column; max-height: 16rem; overflow: auto; }
+.pop-list .menu-item { width: 100%; }
+.pop-check { margin-left: auto; color: var(--accent); }
+.pop-count { margin-left: auto; font-size: 0.75rem; color: var(--ctp-overlay1); }
+.pop-count + .pop-check { margin-left: 8px; }
+.pop-create { color: var(--accent); }
+.pop-empty { padding: 8px 10px; margin: 0; }
+.tag-dot { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--accent); flex: none; }
 .translate-part { display: flex; flex-direction: column; gap: 8px; }
 .opt-head { display: flex; align-items: center; gap: 8px; }
 .translate-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-height: 2rem; }
