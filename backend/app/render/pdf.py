@@ -99,6 +99,10 @@ def build_scan_pdf(pages: list[RenderPage], out: Path, dpi: int = DEFAULT_DPI, q
     doc.save(out, garbage=3, deflate=True)
 
 
+SPREADS = 3.5  # a block snaps to the page's body size within this many spreads of the page's own size scatter
+MIN_SPREAD, MIN_SNAP, MAX_SNAP = 0.015, 0.05, 0.25  # bounds on the scatter and on how far a block may snap
+
+
 def line_font_size(line: dict, zoom: float) -> float:
     """Font size in pt, from how wide the OCR'd text is (Helvetica metrics, close to Arial).
 
@@ -117,13 +121,43 @@ def block_font_size(block: Block, zoom: float) -> float:
     return float(np.median([line_font_size(l, zoom) for l in lines]))
 
 
-def snap_sizes(sizes: list[float], tolerance: float = 0.1) -> list[float]:
-    """Give blocks of (almost) the same size exactly the same size, as in the original."""
-    order = sorted(range(len(sizes)), key=lambda i: sizes[i])
+def _weighted_median(values: list[float], weights: list[float]) -> float:
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    half, acc = sum(weights) / 2, 0.0
+    for i in order:
+        acc += weights[i]
+        if acc >= half:
+            return values[i]
+    return values[order[-1]]
+
+
+def snap_sizes(sizes: list[float], weights: list[float] | None = None, tolerance: float = 0.1) -> list[float]:
+    """Give blocks of (almost) the same size exactly the same size, as in the original.
+
+    The sizes are estimated from the text's width, which is noisy: bold is wider and a short line is unreliable, so
+    one body size read as 9.3, 9.6, 10.2 and 11.4 would show as four fonts. With `weights` (the text length of each
+    block) everything is relative to the page itself: the body size is the weighted median, the page's own scatter
+    around it (a robust spread of the body blocks) says how noisy its estimates are, and a block snaps to the body
+    when it is within a few spreads of it, allowing more for a block with little text (its estimate is less sure).
+    A title, a logo line or small print that is clearly further off stays apart and is grouped with its own kind."""
     out = list(sizes)
+    rest = list(range(len(sizes)))
+    spread = 0.0
+    if weights and len(sizes) > 1:
+        body = _weighted_median(sizes, weights)
+        dev = [abs(x / body - 1) for x in sizes]
+        near = [i for i in rest if dev[i] <= 0.25]
+        spread = max(MIN_SPREAD, 1.4826 * _weighted_median([dev[i] for i in near], [weights[i] for i in near]))
+        ref = _weighted_median(list(weights), list(weights))
+        snapped = [i for i in rest if dev[i] <= min(MAX_SNAP, max(MIN_SNAP, SPREADS * spread * (ref / max(weights[i], 1)) ** 0.5))]
+        for i in snapped:
+            out[i] = body
+        rest = [i for i in rest if i not in snapped]
+    tol = max(tolerance, SPREADS * spread)
+    order = sorted(rest, key=lambda i: sizes[i])
     group: list[int] = []
     for i in order + [None]:
-        if i is not None and (not group or sizes[i] <= sizes[group[0]] * (1 + tolerance)):
+        if i is not None and (not group or sizes[i] <= sizes[group[0]] * (1 + tol)):
             group.append(i)
             continue
         if group:
@@ -138,6 +172,13 @@ def _css(font_size: float, line_height: float, color: tuple[int, int, int]) -> s
     r, g, b = color
     return (f"* {{font-family: sans-serif; font-size: {font_size:.2f}pt; line-height: {line_height:.3f}; "
             f"color: rgb({r},{g},{b}); margin: 0; padding: 0;}}")
+
+
+def one_line_size(text: str, fs: float, width: float, floor: float = 0.8) -> float:
+    """A single line that is a little too wide for its space is set slightly smaller rather than wrapped onto a second
+    line (a logo, a footer, a heading), down to `floor` of the page's size; beyond that it wraps."""
+    need = fitz.get_text_length(text.strip(), fontname="helv", fontsize=fs) * 1.03
+    return fs if need <= width or need == 0 else max(fs * floor, fs * width / need)
 
 
 def _fit(page: fitz.Page, own: fitz.Rect, wide: fitz.Rect, body: str, css: str, rotate: int = 0) -> None:
@@ -220,7 +261,8 @@ def build_translated_pdf(pages: list[RenderPage], out: Path, dpi: int = DEFAULT_
         boxes = grow_boxes([[v * zoom for v in b["bbox"]] for b in p.blocks], page.rect.width, page.rect.height,
                            obstacle_mask(p.image, text_blocks, zoom))
         active = [i for i, b in enumerate(p.blocks) if not b.get("keep")]
-        size_of = dict(zip(active, snap_sizes([block_font_size(p.blocks[i], zoom) for i in active])))
+        size_of = dict(zip(active, snap_sizes([block_font_size(p.blocks[i], zoom) for i in active],
+                                                  [len(p.blocks[i]["text"]) for i in active])))
         for i in active:
             block, text, box, fs = p.blocks[i], p.translations[i], boxes[i], size_of[i]
             color = text_color(p.image, block["lines"][0]["bbox"])
@@ -241,7 +283,7 @@ def build_translated_pdf(pages: list[RenderPage], out: Path, dpi: int = DEFAULT_
                     r = _rect(line["bbox"], zoom)
                     own = fitz.Rect(r.x0, r.y0, r.x1 + 2, r.y1 + r.height * 0.3)
                     wide = fitz.Rect(r.x0, r.y0, max(own.x1, box[2]), own.y1)
-                    _fit(page, own, wide, html.escape(t.strip()), _css(fs, 1.15, color))
+                    _fit(page, own, wide, html.escape(t.strip()), _css(one_line_size(t, fs, wide.width), 1.15, color))
                 continue
 
             n = len(src_lines)
@@ -255,6 +297,8 @@ def build_translated_pdf(pages: list[RenderPage], out: Path, dpi: int = DEFAULT_
             # A little slack: Helvetica runs slightly wider than many letter fonts.
             own = fitz.Rect(own.x0, own.y0, min(own.x1 + own.width * 0.04 + 2, max(own.x1 + 2, box[2])),
                             own.y1 + own.height / n * 0.5)
+            if n == 1 and len(out_lines) == 1:
+                fs = one_line_size(out_lines[0], fs, max(own.width, fitz.Rect(box).width))
             _fit(page, own, fitz.Rect(box), body, _css(fs, line_height, color))
     # Every insert_htmlbox call embeds its own whole font, about 35 KB per text box (145 fonts, 5 MB for a
     # 3-page letter). Subsetting merges them into one small font per face (0.4 MB), with identical text.

@@ -39,6 +39,10 @@ _queue: "queue.Queue[tuple[str, bool, list[str] | None]]" = queue.Queue()  # (do
 SCAN_VERSION = 3  # 3: pages are straightened (deskew) before the filter
 
 
+# Bump when the render code (render/) changes how a translated page looks: cached previews are keyed by it.
+RENDER_VERSION = 2
+
+
 def clean_key(page: dict) -> str:
     key = [SCAN_VERSION, page["original"], page["corners"], page["rotation"], page["filter"]]
     if ocr_code():  # only a language with its own OCR model changes what is read

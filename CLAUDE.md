@@ -98,7 +98,10 @@ The pipeline for each document (`jobs.process`):
    (`jobs.render_translated`, cached in `previews`, `Cache-Control: no-cache`).
 5. **Render** (`render/`): `inpaint.py` erases the OCR'd lines with the paper colour, using inpainting
    only on busy backgrounds. `pdf.py` builds the three PDFs with PyMuPDF. Font size comes from line
-   *width* (Helvetica metrics), not box height, and is snapped per page. Text goes in its own box first,
+   *width* (Helvetica metrics), not box height, and is snapped per page relative to the page itself (`snap_sizes`:
+   the body size is the weighted median, the page's own scatter sets how far a block snaps to it, less-sure short blocks
+   snap further; a single line a little too wide is set smaller instead of wrapping, `one_line_size`). Bump
+   `jobs.RENDER_VERSION` when render code changes, since cached translated previews are keyed by it. Text goes in its own box first,
    then grows into free space (`grow_boxes`, which avoids logos and stamps via `obstacle_mask`), and
    shrinks only as a last resort.
 

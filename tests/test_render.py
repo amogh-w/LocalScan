@@ -44,3 +44,25 @@ def test_grow_boxes_respects_neighbours():
     assert b[2] > 450                   # free to grow to the margin
     assert c[2] > 400 and c[3] > 127
 
+
+
+def test_sizes_near_the_pages_body_size_become_exactly_that_size():
+    from app.render.pdf import snap_sizes
+
+    # body text read as 9.3 to 10.2 pt (bold and short lines read bigger), a title and a logo line stay apart
+    sizes = [9.3, 9.6, 10.2, 11.4, 9.9, 17.5, 14.7]
+    weights = [400, 250, 50, 8, 90, 20, 14]
+    out = snap_sizes(sizes, weights)
+    body = out[0]
+    assert out[:5] == [body] * 5 and 9.3 <= body <= 10.2
+    assert out[5] == 17.5 and out[6] == 14.7
+    assert snap_sizes([9.0, 9.5, 14.0]) == [9.25, 9.25, 14.0]  # without weights: as before, within 10%
+
+
+def test_a_single_line_slightly_too_wide_is_set_smaller_instead_of_wrapping():
+    from app.render.pdf import one_line_size
+
+    assert one_line_size("short", 10, 500) == 10
+    fitted = one_line_size("splendid entertainment", 17.5, 150)
+    assert 17.5 * 0.8 <= fitted < 17.5
+    assert one_line_size("a very long line of text that can never fit", 10, 20) == 8  # floor: wraps beyond that

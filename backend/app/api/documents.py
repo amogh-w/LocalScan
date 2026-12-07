@@ -512,7 +512,7 @@ def translated_image(doc_id: str, page_id: str, max: int = Query(1200, ge=200, l
         blocks, translations = jobs.page_translations(page)
     except LookupError:
         raise HTTPException(404, "this page has not been translated yet")
-    key = f"tr|{page.get('clean_key')}|{max}|{hashlib.sha1(json.dumps(translations).encode()).hexdigest()}"
+    key = f"tr|{jobs.RENDER_VERSION}|{page.get('clean_key')}|{max}|{hashlib.sha1(json.dumps(translations).encode()).hexdigest()}"
     return _cached_jpeg(key, page_id, lambda: jobs.render_translated(page, blocks, translations, max),
                         {"Cache-Control": "no-cache"})  # revalidate: a re-translation changes it under the same URL
 
