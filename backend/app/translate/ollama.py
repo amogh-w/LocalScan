@@ -3,7 +3,7 @@ import hashlib
 import json
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import httpx
@@ -149,6 +149,33 @@ class OllamaTranslator:
             r = httpx.post(f"{self.url}/api/chat", json=body, timeout=self.timeout)
         r.raise_for_status()
         return _parse_json(r.json()["message"]["content"])
+
+    def chat_stream(self, messages: list[dict[str, str]], model: str = "") -> Iterator[str]:
+        """A free-text chat turn on the chat model, yielded piece by piece as Ollama writes it."""
+        body: dict[str, Any] = {
+            "model": model or self.chat_model or self._model(),
+            "stream": True,
+            "think": False,
+            "options": {"temperature": 0.2, "num_ctx": 24576},
+            "messages": messages,
+        }
+        for attempt in range(2):
+            with httpx.stream("POST", f"{self.url}/api/chat", json=body, timeout=self.timeout) as r:
+                if r.status_code == 400 and attempt == 0 and "think" in r.read().decode(errors="ignore"):
+                    body.pop("think")  # model without a thinking switch
+                    continue
+                r.raise_for_status()
+                for line in r.iter_lines():
+                    if not line:
+                        continue
+                    part = json.loads(line)
+                    if part.get("error"):
+                        raise RuntimeError(part["error"])
+                    if text := part.get("message", {}).get("content"):
+                        yield text
+                    if part.get("done"):
+                        return
+                return
 
     def _translate_chunk(self, chunk: list[Block], context: str, src: str, tgt: str) -> dict[str, str | None]:
         system = SYSTEM_PROMPT.format(src=src, tgt=tgt)

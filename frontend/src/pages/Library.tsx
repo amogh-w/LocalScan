@@ -1,6 +1,6 @@
 import QRCode from "qrcode";
 import {
-  Camera, FileText, Files, Folder, FolderInput, Inbox, Languages, Menu, Pencil, Plus, RotateCcw, Settings, Smartphone, Sparkles, Square,
+  Camera, FileText, Files, Folder, FolderInput, Inbox, Languages, Menu, MessageSquare, Pencil, Plus, RotateCcw, Settings, Smartphone, Sparkles, Square,
   SquareCheck, Tag as TagIcon, Trash2, X, CircleX,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -110,6 +110,9 @@ export default function Library({ view }: { view: LibraryView }) {
           <Menu />
         </button>
         <h1>Local Scan</h1>
+        <a className="btn btn-icon btn-plain" href="#/chat" aria-label="Chat with documents" title="Chat with documents">
+          <MessageSquare />
+        </a>
         <a className="btn btn-icon btn-plain" href="#/settings" aria-label="Settings" title="Settings">
           <Settings />
         </a>

@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import ChatPage from "./pages/ChatPage";
 import DocPage from "./pages/DocPage";
 import Library from "./pages/Library";
 import SettingsPage from "./pages/Settings";
@@ -22,6 +23,7 @@ function App() {
   const [view, id] = useHashRoute();
   if (view === "doc" && id) return <DocPage key={id} id={id} />;
   if (view === "settings") return <SettingsPage />;
+  if (view === "chat") return <ChatPage key={id ?? ""} docId={id} />;
   if (view === "folder" && id) return <Library view={{ kind: "folder", id }} />;
   if (view === "tag" && id) return <Library view={{ kind: "tag", id }} />;
   if (view === "trash") return <Library view={{ kind: "trash" }} />;

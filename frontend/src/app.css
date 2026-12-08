@@ -542,3 +542,47 @@ dialog.review[open] { display: flex; flex-direction: column; }
 .page-thumb .warn-mark svg { width: 0.8rem; height: 0.8rem; }
 
 .drop-hint { text-align: center; margin: 4px 0 0; }
+
+/* ---------- Chat ---------- */
+.chat-screen { --page-max: 860px; height: 100dvh; min-height: 0; overflow: hidden; }
+.chat-main { flex: 1; min-height: 0; width: 100%; max-width: var(--page-max); margin: 0 auto; display: flex; flex-direction: column; }
+.chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; }
+.chat-empty { margin: auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 28rem; }
+.chat-empty > svg { width: 2.5rem; height: 2.5rem; color: var(--accent); }
+.chat-examples { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.chat-list { display: flex; flex-direction: column; gap: 12px; }
+.bubble { max-width: 88%; padding: 10px 14px; border-radius: var(--r-card); background: var(--ctp-surface0); align-self: flex-start;
+  display: flex; flex-direction: column; gap: 6px; }
+.bubble.user { align-self: flex-end; background: var(--accent); color: var(--ctp-crust); }
+.bubble.error { background: transparent; border: 1px solid var(--ctp-red); color: var(--ctp-red); flex-direction: row; align-items: flex-start; }
+.bubble.error svg { width: 1.1rem; height: 1.1rem; flex: none; margin-top: 2px; }
+.bubble-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.bubble-note { margin: 0; }
+.typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ctp-subtext0); animation: typing 1s var(--ease) infinite; }
+.typing i:nth-child(2) { animation-delay: 0.15s; }
+.typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+
+.chat-dock { padding: 8px 16px max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px;
+  border-top: 1px solid var(--ctp-surface0); background: var(--ctp-base); }
+.chat-scope { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.scope-chip { max-width: 16rem; }
+.scope-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.chip-x { display: grid; place-items: center; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; opacity: 0.7; }
+.chip-x:hover { opacity: 1; }
+.chip-x svg { width: 0.9rem; height: 0.9rem; }
+.chat-input { display: flex; gap: 8px; align-items: flex-end; }
+.chat-input textarea { flex: 1; min-width: 0; resize: none; field-sizing: content; max-height: 10rem; }
+.bubble.assistant .bubble-text { white-space: normal; }
+.bubble-text > :first-child { margin-top: 0; }
+.bubble-text > :last-child { margin-bottom: 0; }
+.bubble-text p, .bubble-text ul, .bubble-text ol { margin: 0 0 0.6em; }
+.bubble-text ul { list-style: disc; padding-left: 1.25rem; }
+.bubble-text ol { list-style: decimal; padding-left: 1.25rem; }
+.bubble-text li { margin: 0.15em 0; }
+.bubble-text li > ul, .bubble-text li > ol { margin: 0.15em 0; }
+.bubble-text strong { font-weight: 600; }
+.bubble-text code { font-family: ui-monospace, monospace; font-size: 0.9em; background: var(--ctp-surface1); padding: 0 4px; border-radius: 4px; }
+.bubble-text table { border-collapse: collapse; font-size: 0.9em; margin: 0 0 0.6em; }
+.bubble-text th, .bubble-text td { border: 1px solid var(--ctp-surface2); padding: 3px 8px; text-align: left; }

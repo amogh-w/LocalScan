@@ -146,6 +146,46 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 
 const d = (id: string) => `/api/docs/${id}`;
 
+export interface ChatTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** One line of the streamed chat reply: a piece of text, the end (`cut`: some document text did not fit), or an error. */
+export type ChatEvent = { t: string } | { done: true; cut: boolean } | { error: string };
+
+/** Ask a question about some documents and call `on` for each piece of the answer as it arrives. */
+export async function chat(docIds: string[], messages: ChatTurn[], on: (e: ChatEvent) => void, signal?: AbortSignal) {
+  const r = await fetch("/api/chat", {
+    method: "POST", signal, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ doc_ids: docIds, messages }),
+  });
+  if (!r.ok || !r.body) {
+    let msg = `${r.status} ${r.statusText}`;
+    try {
+      const j = await r.json();
+      if (j.detail) msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail);
+    } catch {
+      /* not JSON */
+    }
+    throw new Error(msg);
+  }
+  const reader = r.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let end: number;
+    while ((end = buffer.indexOf("\n")) >= 0) { // a line can arrive in two pieces
+      const line = buffer.slice(0, end).trim();
+      buffer = buffer.slice(end + 1);
+      if (line) on(JSON.parse(line));
+    }
+  }
+}
+
 export const api = {
   listDocs: (view: LibraryView = { kind: "all" }) => {
     const q = view.kind === "folder" ? `?folder=${view.id}` : view.kind === "unfiled" ? "?folder=none"

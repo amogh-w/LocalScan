@@ -168,6 +168,17 @@ automatically. Gaps: other prompts (sorting) and the PDF fonts assume Latin text
 needs a font in `render/` and a PaddleOCR model that is installed. The pair must differ (the API rejects
 equal ones).
 
+### Chat with documents (`ai/chat.py`, `api/chat.py`, `pages/ChatPage.tsx`)
+
+`#/chat` (and `#/chat/<doc id>` with that document chosen; the Library bar and the document "..." menu link to it). The scope is the
+documents in the chips above the input. `POST /api/chat {doc_ids, messages}` puts each document's text (`jobs.page_text`: the
+translation where there is one, the OCR text otherwise, "(not read yet)" for unread pages) into the system prompt, so the model
+answers from it only, and streams the reply as JSON lines (`{"t"}`, then `{"done", "cut"}`, or `{"error"}`;
+`OllamaTranslator.chat_stream`, on `chat_model`, `num_ctx` 24576). Up to `TEXT_BUDGET` characters nothing is cut; beyond it each
+document gets a share (short ones leave theirs to long ones) and the reply carries `cut`, which the UI shows under the answer.
+The conversation lives only in the page (no history yet). Replies render as Markdown (`react-markdown`). **Next:** embeddings
+(`bge-m3`) plus FTS5 retrieval for scopes that do not fit, document search, saved chats; Open WebUI later.
+
 ### Helper services (`services.py`, `api/services.py`, Settings > Services)
 
 Ollama, PaddleOCR and RapidOCR are started, stopped, health-checked and log-read from Settings (ids `ollama`,

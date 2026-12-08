@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Camera, ChevronLeft, ChevronRight, Columns2, Copy, Ellipsis, Crop, Eye, FileUp, Keyboard,
+  Camera, ChevronLeft, ChevronRight, Columns2, Copy, Ellipsis, Crop, Eye, FileUp, Keyboard, MessageSquare,
   Images, Languages, LayoutGrid, ListOrdered, LoaderCircle, 
   Check, FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, SlidersHorizontal, Split, Trash2, TriangleAlert, Undo2, X, type LucideIcon,
 } from "lucide-react";
@@ -650,6 +650,7 @@ export default function DocPage({ id }: { id: string }) {
       {docMenu && (
         <ContextMenu x={docMenu.x} y={docMenu.y} onClose={() => setDocMenu(null)} items={[
           { label: "Copy the translated text", icon: <Copy />, onSelect: () => copyText(() => api.docText(id), "all pages") },
+          { label: "Chat with this document", icon: <MessageSquare />, onSelect: () => { location.hash = `#/chat/${id}`; } },
           { label: "Keyboard shortcuts", icon: <Keyboard />, onSelect: () => setKeysOpen(true) },
           { label: "Move to the trash", icon: <Trash2 />, danger: true, disabled: !!busy, onSelect: () => removeDoc() },
         ]} />
