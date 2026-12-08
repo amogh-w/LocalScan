@@ -13,6 +13,8 @@ from ..ocr.base import Block
 
 log = logging.getLogger(__name__)
 
+_embed_on_cpu = False  # set when the GPU failed to embed; see OllamaTranslator.embed
+
 MAX_CHARS_PER_CHUNK = 2500  # a few chunks per letter, so the UI can show progress
 
 SYSTEM_PROMPT = """You are a professional translator of official and business correspondence \
@@ -169,15 +171,23 @@ class OllamaTranslator:
         return r.json()["message"]["content"]
 
     def embed(self, texts: list[str], batch: int = 32) -> list[list[float]]:
-        """One embedding per text, from the embedding model (bge-m3 by default), in batches.
+        """One embedding per text, from the embedding model (bge-m3 by default), in batches, on the GPU.
 
-        It runs on the CPU (`num_gpu` 0): on this PC the GPU path goes through cuBLAS, which dies with an illegal instruction
-        on real text (Windows hides AVX-512 from it, see CLAUDE.md). Chat models never hit that, embedding models do.
-        About 4 chunks of 800 characters per second, once per page."""
+        On this PC the stock cuBLAS dies with an illegal instruction on real text (Windows hides AVX-512 from it, see CLAUDE.md;
+        `scripts/fix_ollama.py` applies the fix). If it does anyway, for instance after an Ollama update put the files back,
+        this falls back to the CPU (`num_gpu` 0, about 10 times slower) and stays there until the server restarts."""
+        global _embed_on_cpu
         out: list[list[float]] = []
         for i in range(0, len(texts), batch):
-            r = httpx.post(f"{self.url}/api/embed", timeout=self.timeout,
-                           json={"model": self.embed_model, "input": texts[i:i + batch], "options": {"num_gpu": 0}})
+            body: dict[str, Any] = {"model": self.embed_model, "input": texts[i:i + batch]}
+            if _embed_on_cpu:
+                body["options"] = {"num_gpu": 0}
+            r = httpx.post(f"{self.url}/api/embed", json=body, timeout=self.timeout)
+            if r.status_code >= 400 and not _embed_on_cpu:  # the runner died: try again on the CPU
+                log.warning("embedding on the GPU failed (%s), using the CPU: %s", r.status_code, r.text[:200])
+                _embed_on_cpu = True
+                body["options"] = {"num_gpu": 0}
+                r = httpx.post(f"{self.url}/api/embed", json=body, timeout=self.timeout)
             r.raise_for_status()
             out += r.json()["embeddings"]
         return out

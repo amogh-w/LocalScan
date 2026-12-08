@@ -49,6 +49,11 @@ quality = 88
 [services.ollama]
 command = "ollama"   # found on PATH, or in %LOCALAPPDATA%\Programs\Ollama
 
+# Environment of `ollama serve`. cuda_v12 is Ollama's CUDA 12 runtime, whose cuBLAS is swapped for 12.6.4.1 by
+# scripts/fix_ollama.py; the default CUDA 13 one dies with "illegal instruction" in cuBLAS on this PC (see CLAUDE.md).
+[services.ollama.env]
+OLLAMA_LLM_LIBRARY = "cuda_v12"
+
 [services.paddle_server]   # the PaddleOCR server, used only when ocr.engine = "paddle_http" (install: cd paddle_ocr; uv sync)
 python = "paddle_ocr/.venv/Scripts/python.exe"   # relative paths are relative to this folder
 cwd = "paddle_ocr"

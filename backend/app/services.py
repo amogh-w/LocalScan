@@ -85,9 +85,10 @@ class ProcessService:
     """A program that listens on a port. `command` is called when starting, so config changes apply at once."""
 
     def __init__(self, id: str, name: str, command: Callable[[], list[str]], port: Callable[[], int],
-                 cwd: Callable[[], str | None] = lambda: None, owners: tuple[str, ...] = ()) -> None:
+                 cwd: Callable[[], str | None] = lambda: None, owners: tuple[str, ...] = (),
+                 env: Callable[[], dict[str, str]] = dict) -> None:
         self.id, self.name = id, name
-        self._command, self._port, self._cwd, self._owners = command, port, cwd, owners
+        self._command, self._port, self._cwd, self._owners, self._env = command, port, cwd, owners, env
         self._proc: subprocess.Popen | None = None
         self._lock = threading.Lock()
 
@@ -120,7 +121,8 @@ class ProcessService:
             out.flush()
             try:
                 self._proc = subprocess.Popen(command, cwd=self._cwd(), stdin=subprocess.DEVNULL, stdout=out,
-                                              stderr=subprocess.STDOUT, creationflags=NO_WINDOW)
+                                              stderr=subprocess.STDOUT, creationflags=NO_WINDOW,
+                                              env={**os.environ, **self._env()})
             except OSError as e:
                 raise ServiceError(f"Could not start {self.name}: {e}") from e
 
@@ -234,7 +236,12 @@ def _paddle_http_port() -> int:
     return urlparse(settings.section("ocr", "paddle_http")["url"]).port or 8000
 
 
-_ollama = ProcessService("ollama", "Ollama", _ollama_command, _ollama_port, owners=("ollama",))
+def _ollama_env() -> dict[str, str]:
+    """Environment for `ollama serve` from [services.ollama.env] (OLLAMA_LLM_LIBRARY = "cuda_v12", see CLAUDE.md)."""
+    return {str(k): str(v) for k, v in settings.section("services", "ollama").get("env", {}).items()}
+
+
+_ollama = ProcessService("ollama", "Ollama", _ollama_command, _ollama_port, owners=("ollama",), env=_ollama_env)
 _paddle_http = ProcessService("paddle_http", "PaddleOCR", _paddle_http_command, _paddle_http_port,
                               _paddle_http_cwd, owners=("python",))
 _local_ocr = LocalOcr()

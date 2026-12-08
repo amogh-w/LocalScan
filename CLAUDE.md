@@ -191,8 +191,12 @@ pages whose text, document name and model are unchanged, and redoes pages that w
 ranked the wrong clauses, so `index.keywords` asks the chat model for search words in the scan language (plain text, `num_predict` 120,
 deduplicated, because a 4B model sometimes repeats without end and JSON then never closes); the full-text search uses those words
 and the meaning search appends them. `GET /api/search?q=&folder=&tag=` (Library search box) returns one row per document with the best page and a snippet.
-**Embeddings run on the CPU** (`num_gpu` 0 in `OllamaTranslator.embed`): on the GPU Ollama's runner dies with 0xc000001d on real text (cuBLAS, as
-above; chat models never reach it), renaming `ggml-cpu-alderlake.dll` to `.bak` does not change that. About 4 chunks per second.
+**Embeddings run on the GPU** (4 s for all 207 chunks, 10x the CPU). Stock Ollama's runner dies with 0xc000001d on real embedding text (the
+CUDA 13 runtime's cuBLAS picks AVX-512 paths; chat models never reach it; renaming CPU DLLs does not help). **`scripts/fix_ollama.py`** is the fix
+(`--apply` with Ollama stopped, no flag = check, `--undo`): it renames the AVX-512 CPU backends (and alderlake) to `.bak`, copies the cuBLAS
+12.6.4.1 pair from the Paddle venv into `lib/ollama/cuda_v12` (originals `.orig`), and `[services.ollama.env] OLLAMA_LLM_LIBRARY = "cuda_v12"` in
+`config.toml` makes `ProcessService` start Ollama on that runtime. **Run it again after every Ollama update** (the update puts the files back).
+If the GPU embedding fails anyway, `embed` falls back to the CPU (`num_gpu` 0, 4 chunks/s) until the server restarts and logs a warning.
 Open WebUI and LangChain were considered and rejected (branding clause and a second app; weight for ~150 lines).
 
 ### Helper services (`services.py`, `api/services.py`, Settings > Services)
@@ -336,7 +340,7 @@ surface0. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabb
   (cuBLAS 12.6.4.1, cuDNN 9.5.1) pinned in `paddle_ocr/pyproject.toml`. cuBLAS 12.9 picks AVX-512 code from CPUID and
   dies with "illegal instruction" (0xc000001d) while Windows hides AVX-512 (`IsProcessorFeaturePresent(41)` false:
   the hypervisor is on for Docker/WSL2 and VBS), taking the process down with no traceback. The ONNX CUDA provider and
-  Ollama's AVX-512 CPU backend die the same way, which is why `rapid` uses DirectML.
+  Ollama's AVX-512 CPU backend die the same way, which is why `rapid` uses DirectML. Ollama needs the same two fixes (`scripts/fix_ollama.py`, see Chat with documents).
   **Tested on this PC (RTX 5080, driver 13.4):** works = paddlepaddle-gpu 3.4.0 (cu129) with nvidia-cublas-cu12
   **12.6.4.1**, nvidia-cudnn-cu12 9.5.1.17, cuda-runtime 12.6.77, cufft 11.3.0.4, curand 10.3.7.77, cusolver 11.7.1.2,
   cusparse 12.5.4.2, nvjitlink 12.9.86. Crash = cuBLAS 12.8.3.14, 12.8.4.1, 12.8.5.5, 12.9.0.13, 12.9.1.4, 12.9.2.10,
