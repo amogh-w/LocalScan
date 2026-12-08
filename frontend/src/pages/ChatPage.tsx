@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUp, Check, ChevronLeft, FileText, MessageSquare, Plus, Square, TriangleAlert, X } from "lucide-react";
+import { ArrowUp, Check, ChevronLeft, FileText, History, MessageSquare, Plus, Square, Trash2, TriangleAlert, X } from "lucide-react";
 import Markdown from "react-markdown";
-import { api, chat, type ChatSource, type ChatTurn, type Doc } from "../api";
+import { api, chat, type ChatSource, type ChatSummary, type ChatTurn, type Doc } from "../api";
 import EnginePills from "../components/EnginePills";
 import Popover from "../components/Popover";
 
@@ -27,14 +27,20 @@ export default function ChatPage({ docId }: { docId?: string }) {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [chatId, setChatId] = useState<string | null>(null); // the saved chat this conversation is in
+  const [saved, setSaved] = useState<ChatSummary[]>([]);
+  const [history, setHistory] = useState(false);
+  const historyBtn = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
   const addBtn = useRef<HTMLButtonElement>(null);
   const abort = useRef<AbortController | null>(null);
+  const loadSaved = () => api.listChats().then(setSaved).catch(() => setSaved([]));
   const end = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     api.listDocs().then(setDocs).catch(() => setDocs([]));
-  }, []);
+    loadSaved();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => {
     abort.current?.abort();
   }, []);
@@ -57,7 +63,7 @@ export default function ChatPage({ docId }: { docId?: string }) {
       setPicking(true);
       return;
     }
-    const history: ChatTurn[] = [...messages.filter((m) => !m.error), { role: "user", content: question }];
+    const turns: ChatTurn[] = [...messages.filter((m) => !m.error), { role: "user", content: question }];
     setMessages([...messages, { role: "user", content: question }, { role: "assistant", content: "" }]);
     setInput("");
     setBusy(true);
@@ -66,8 +72,9 @@ export default function ChatPage({ docId }: { docId?: string }) {
     const patch = (fn: (m: Message) => Message) =>
       setMessages((all) => all.map((m, i) => (i === all.length - 1 ? fn(m) : m)));
     try {
-      await chat(scope, history, (e) => {
-        if ("t" in e) patch((m) => ({ ...m, content: m.content + e.t }));
+      await chat(scope, turns, chatId, (e) => {
+        if ("chat" in e) setChatId(e.chat);
+        else if ("t" in e) patch((m) => ({ ...m, content: m.content + e.t }));
         else if ("error" in e) patch((m) => ({ ...m, content: e.error, error: true }));
         else if (e.sources.length) patch((m) => ({ ...m, sources: e.sources }));
       }, controller.signal);
@@ -76,11 +83,30 @@ export default function ChatPage({ docId }: { docId?: string }) {
     } finally {
       setBusy(false);
       abort.current = null;
+      loadSaved();
     }
   };
 
+  const open = async (id: string) => {
+    setHistory(false);
+    stop();
+    try {
+      const c = await api.getChat(id);
+      setChatId(c.id);
+      setScope(c.doc_ids);
+      setMessages(c.messages.map((m) => ({ role: m.role, content: m.content, sources: m.sources ?? undefined })));
+    } catch {
+      loadSaved(); // it was deleted meanwhile
+    }
+  };
+  const remove = async (id: string) => {
+    await api.deleteChat(id).catch(() => undefined);
+    if (id === chatId) clear();
+    loadSaved();
+  };
+
   const stop = () => abort.current?.abort();
-  const clear = () => (stop(), setMessages([]));
+  const clear = () => (stop(), setMessages([]), setChatId(null));
 
   return (
     <div className="screen chat-screen">
@@ -90,8 +116,12 @@ export default function ChatPage({ docId }: { docId?: string }) {
         </a>
         <div className="bar-title with-icon"><MessageSquare /> Chat</div>
         <EnginePills />
+        <button ref={historyBtn} className="btn btn-icon btn-plain" aria-haspopup="dialog" aria-expanded={history} aria-label="Earlier chats"
+          title="Earlier chats" disabled={saved.length === 0} onClick={() => setHistory(!history)}>
+          <History />
+        </button>
         {messages.length > 0 && (
-          <button className="btn btn-sm btn-gray" onClick={clear} title="Clear the conversation">New chat</button>
+          <button className="btn btn-sm btn-gray" onClick={clear} title="Start a new conversation">New chat</button>
         )}
       </header>
 
@@ -172,6 +202,24 @@ export default function ChatPage({ docId }: { docId?: string }) {
           </form>
         </div>
       </main>
+
+      {history && (
+        <Popover anchor={historyBtn.current} onClose={() => setHistory(false)} label="Earlier chats" width={340}>
+          <div className="pop-list" role="listbox" aria-label="Earlier chats">
+            {saved.map((c) => (
+              <div key={c.id} className="chat-row">
+                <button type="button" className="menu-item" role="option" aria-selected={c.id === chatId} onClick={() => open(c.id)}>
+                  <MessageSquare /><span className="ctx-label">{c.title}</span>
+                  {c.id === chatId && <Check className="pop-check" />}
+                </button>
+                <button type="button" className="btn btn-icon btn-plain btn-sm" aria-label={`Delete ${c.title}`} title="Delete this chat"
+                  onClick={() => remove(c.id)}><Trash2 /></button>
+              </div>
+            ))}
+            {saved.length === 0 && <p className="muted small pop-empty">No saved chats yet.</p>}
+          </div>
+        </Popover>
+      )}
 
       {picking && (
         <Popover anchor={addBtn.current} onClose={() => setPicking(false)} label="Choose documents" width={360}>

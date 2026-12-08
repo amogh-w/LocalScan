@@ -168,13 +168,25 @@ export interface ChatSource {
 }
 
 /** One line of the streamed chat reply: a piece of text, the end (with `sources` when only matching passages were sent), or an error. */
-export type ChatEvent = { t: string } | { done: true; sources: ChatSource[] } | { error: string };
+export type ChatEvent = { chat: string } | { t: string } | { done: true; sources: ChatSource[] } | { error: string };
+
+/** A saved chat in the history list, and with its messages when opened. */
+export interface ChatSummary {
+  id: string;
+  title: string;
+  doc_ids: string[];
+  updated: number;
+  messages: number;
+}
+export interface SavedChat extends Omit<ChatSummary, "messages"> {
+  messages: { role: "user" | "assistant"; content: string; sources: ChatSource[] | null }[];
+}
 
 /** Ask a question about some documents and call `on` for each piece of the answer as it arrives. */
-export async function chat(docIds: string[], messages: ChatTurn[], on: (e: ChatEvent) => void, signal?: AbortSignal) {
+export async function chat(docIds: string[], messages: ChatTurn[], chatId: string | null, on: (e: ChatEvent) => void, signal?: AbortSignal) {
   const r = await fetch("/api/chat", {
     method: "POST", signal, headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ doc_ids: docIds, messages }),
+    body: JSON.stringify({ doc_ids: docIds, messages, chat_id: chatId }),
   });
   if (!r.ok || !r.body) {
     let msg = `${r.status} ${r.statusText}`;
@@ -212,6 +224,9 @@ export const api = {
     const scope = view.kind === "folder" ? `&folder=${view.id}` : view.kind === "unfiled" ? "&folder=none" : view.kind === "tag" ? `&tag=${view.id}` : "";
     return req<SearchHit[]>("GET", `/api/search?q=${encodeURIComponent(q)}${scope}`);
   },
+  listChats: () => req<ChatSummary[]>("GET", "/api/chat/chats"),
+  getChat: (id: string) => req<SavedChat>("GET", `/api/chat/chats/${id}`),
+  deleteChat: (id: string) => req<{ ok: boolean }>("DELETE", `/api/chat/chats/${id}`),
   emptyTrash: () => req<{ deleted: number }>("POST", "/api/docs/trash/empty"),
   moveDoc: (id: string, folder_id: string | null) => req<Doc>("PATCH", d(id), { folder_id }),
   setDocTags: (id: string, tags: string[]) => req<Doc>("PATCH", d(id), { tags }),

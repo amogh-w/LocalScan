@@ -177,7 +177,10 @@ documents in the chips above the input. `POST /api/chat {doc_ids, messages}` str
 system prompt **whole when it fits `TEXT_BUDGET`** (48000 chars; complete answers). Otherwise only the **matching passages** are sent
 (`EXCERPTS` 14, a few per document, in reading order, each marked `[Document, p. N]`) and `sources` (document, page) come back; the
 screen shows them as chips linking to `#/doc/<id>/<page>` (`DocPage` takes `startPage`). A short follow-up is searched together
-with the question before it. Replies render as Markdown (`react-markdown`). The conversation lives only in the page (no history yet).
+with the question before it. Replies render as Markdown (`react-markdown`). **Saved chats** (migration `005`, `chats.py`): `POST /api/chat` takes an optional `chat_id` and saves the question, then the answer when it ends or is
+stopped (what was written so far; a failed answer saves only the question); its first event `{"chat": id}` names the chat, which starts
+with the question as its title. `GET/PATCH/DELETE /api/chat/chats[/id]`; the History button on the chat screen reloads a chat with its documents
+(kept as JSON ids, so a deleted document just drops out of the chips).
 
 **Index** (migration `004`): per page, chunks of about 800 characters (`chunk_text`) in `chunks`, each with a bge-m3 embedding
 (float32, unit length) and a row in `chunks_fts` (FTS5, `tokenize="trigram"`, so "forderung" finds "Rückforderung"). Chunks belong to a page
@@ -190,7 +193,7 @@ deduplicated, because a 4B model sometimes repeats without end and JSON then nev
 and the meaning search appends them. `GET /api/search?q=&folder=&tag=` (Library search box) returns one row per document with the best page and a snippet.
 **Embeddings run on the CPU** (`num_gpu` 0 in `OllamaTranslator.embed`): on the GPU Ollama's runner dies with 0xc000001d on real text (cuBLAS, as
 above; chat models never reach it), renaming `ggml-cpu-alderlake.dll` to `.bak` does not change that. About 4 chunks per second.
-**Next:** saved chats. Open WebUI and LangChain were considered and rejected (branding clause and a second app; weight for ~150 lines).
+Open WebUI and LangChain were considered and rejected (branding clause and a second app; weight for ~150 lines).
 
 ### Helper services (`services.py`, `api/services.py`, Settings > Services)
 

@@ -601,3 +601,7 @@ dialog.review[open] { display: flex; flex-direction: column; }
 .hit-snippet { color: var(--ctp-subtext1); font-size: 0.9em; line-height: 1.45; overflow-wrap: anywhere; }
 .bubble-sources { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .source-chip { text-decoration: none; max-width: 18rem; }
+.chat-row { display: flex; align-items: center; gap: 2px; }
+.chat-row .menu-item { flex: 1; min-width: 0; }
+.chat-row .btn-icon { flex: none; opacity: 0.7; }
+.chat-row .btn-icon:hover { opacity: 1; }
