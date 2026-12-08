@@ -112,7 +112,7 @@ export default function SettingsPage() {
                 </Select>
               </label>
               <p className="muted small">
-                TranslateGemma only translates, so the AI name and Sort with AI need a general model here (for example qwen2.5:14b).
+                TranslateGemma only translates, so the AI name and Sort with AI need a general model here (for example qwen3.5:4b).
               </p>
               {s.ollama_error && <p className="error small">Can't list models: {s.ollama_error}</p>}
               <label className="labelled">

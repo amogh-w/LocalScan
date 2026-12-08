@@ -120,7 +120,7 @@ drives the sparkle marker.
   nothing is cut; beyond it each page gets a fair share (page 1 counts double, as it has the letterhead,
   date and subject line). A plain truncation would silently drop later pages, so no page is ever dropped.
 - Prompt examples steer small models strongly (an "Electricity ..." example made one invent electricity),
-  so keep them neutral. On compound-heavy German letters qwen2.5:14b sometimes leaves the subject in
+  so keep them neutral. On compound-heavy German letters an earlier model (qwen2.5:14b, since removed) sometimes leaves the subject in
   German or mistranslates it. Stronger wording and a final reminder were compared on three synthetic
   letters and did not help, so that limit is the model, not the prompt (try another model in Settings).
 
@@ -327,7 +327,7 @@ surface0. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabb
   per request, greedy decoding, plus one sentence to keep names, streets, cities and codes. A block's line count is checked (retry, then
   line by line). Measured on a synthetic set (`GEMMA_PROMPT` 49 of 49 checks; the JSON batch prompt 48 of 49; the plain official prompt
   45 of 49 since it translated a company name; putting the note after the text made it echo the note). Other models still use the JSON
-  prompt. **AI naming and Sort with AI use `chat_model`** (`[translator.ollama] chat_model`, default qwen2.5:14b), because a
+  prompt. **AI naming and Sort with AI use `chat_model`** (`[translator.ollama] chat_model`, default qwen3.5:4b), because a
   translation-only model cannot do them. Translations are cached per model.
 
 ## Planned, not built yet
