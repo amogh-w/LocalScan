@@ -37,7 +37,8 @@ const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "options", label: "Document", icon: SlidersHorizontal },
 ];
 
-export default function DocPage({ id }: { id: string }) {
+/** `startPage` (1-based, from `#/doc/<id>/<page>`) opens that page, as a search result or a chat source does. */
+export default function DocPage({ id, startPage }: { id: string; startPage?: number }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [mode, setModeState] = useState<Mode>(() => {
@@ -132,7 +133,7 @@ export default function DocPage({ id }: { id: string }) {
   }, [busy, id]);
 
   useEffect(() => {
-    if (doc && (!selected || !doc.pages.some((p) => p.id === selected))) setSelected(doc.pages[0]?.id ?? null);
+    if (doc && (!selected || !doc.pages.some((p) => p.id === selected))) setSelected(doc.pages[(startPage ?? 1) - 1]?.id ?? doc.pages[0]?.id ?? null);
   }, [doc, selected]);
 
   const applied = (result: SortResult) => {

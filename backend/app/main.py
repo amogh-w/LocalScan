@@ -9,6 +9,7 @@ from . import jobs, storage
 from .api import chat as chat_api
 from .api import documents
 from .api import library as library_api
+from .api import search as search_api
 from .api import services as services_api
 from .api import settings as settings_api
 from .config import ROOT, settings
@@ -28,6 +29,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Local Scan", lifespan=lifespan)
 app.include_router(documents.router)
 app.include_router(chat_api.router)
+app.include_router(search_api.router)
 app.include_router(library_api.router)
 app.include_router(settings_api.router)
 app.include_router(services_api.router)

@@ -1,10 +1,10 @@
 import QRCode from "qrcode";
 import {
   Camera, FileText, Files, Folder, FolderInput, Inbox, Languages, Menu, MessageSquare, Pencil, Plus, RotateCcw, Settings, Smartphone, Sparkles, Square,
-  SquareCheck, Tag as TagIcon, Trash2, X, CircleX,
+  Search, SquareCheck, Tag as TagIcon, Trash2, X, CircleX,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, flattenFolders, previewUrl, type Doc, type Folder as FolderT, type LibraryView, type Tag } from "../api";
+import { api, flattenFolders, previewUrl, type Doc, type Folder as FolderT, type LibraryView, type SearchHit, type Tag } from "../api";
 import { AiRenameButton, AiSuggestion, useAiRename } from "../components/AiRename";
 import NameEditor from "../components/NameEditor";
 import Sidebar, { DOC_DRAG_TYPE } from "../components/Sidebar";
@@ -32,6 +32,8 @@ export default function Library({ view }: { view: LibraryView }) {
   const [qr, setQr] = useState<{ url: string; svg: string } | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [drawer, setDrawer] = useState(false);
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<SearchHit[] | null>(null); // null while there is no search or it is running
 
   const loadLibrary = useCallback(async () => {
     try {
@@ -56,7 +58,21 @@ export default function Library({ view }: { view: LibraryView }) {
   useEffect(() => {
     setSelected(new Set());
     setDrawer(false);
+    setQuery("");
   }, [view.kind, "id" in view ? view.id : ""]);
+
+  // Search the text of the documents in this view (meaning and word fragments), a moment after typing stops.
+  const q = query.trim();
+  useEffect(() => {
+    setHits(null);
+    if (q.length < 2 || view.kind === "trash") return;
+    let stale = false;
+    const t = setTimeout(() => {
+      api.search(q, view).then((r) => !stale && setHits(r)).catch((e) => !stale && (setError(e instanceof Error ? e.message : String(e)), setHits([])));
+    }, 400);
+    return () => (stale = true, clearTimeout(t));
+  }, [q, view.kind, "id" in view ? view.id : ""]); // eslint-disable-line react-hooks/exhaustive-deps
+  const searching = q.length >= 2 && view.kind !== "trash";
 
   useEffect(() => {
     if (isPhone) return;
@@ -142,6 +158,14 @@ export default function Library({ view }: { view: LibraryView }) {
             <h2 className="with-icon lib-title">
               {title.icon} {title.text} <span className="muted small">{shown.length}</span>
             </h2>
+            {view.kind !== "trash" && (
+              <div className="lib-search">
+                <Search />
+                <input className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+                  placeholder="Search the text of your documents" aria-label="Search the text of your documents" maxLength={200} />
+              </div>
+            )}
             {view.kind === "trash" ? (
               <AsyncButton className="btn btn-danger-tinted" disabled={!trashed.length} icon={<Trash2 />}
                 onClick={async () => await ask({
@@ -174,7 +198,11 @@ export default function Library({ view }: { view: LibraryView }) {
             </div>
           )}
 
-          <ul className="doc-grid">
+          {searching && (
+            <SearchResults hits={hits} q={q} />
+          )}
+
+          <ul className="doc-grid" hidden={searching}>
             {shown.map((d) => view.kind === "trash" ? (
               <TrashCard key={d.id} doc={d}
                 onRestore={() => act(() => api.bulk([d.id], "restore"))}
@@ -207,6 +235,24 @@ export default function Library({ view }: { view: LibraryView }) {
           })} />
       )}
     </div>
+  );
+}
+
+/** What the search found: one row per document, with the page and the text around the match. */
+function SearchResults({ hits, q }: { hits: SearchHit[] | null; q: string }) {
+  if (hits === null) return <p className="muted lib-searching" role="status">Searching... the first search reads every document, so it can take a moment.</p>;
+  if (!hits.length) return <div className="empty-state lib-empty"><Search /><p>Nothing matches "{q}".</p></div>;
+  return (
+    <ul className="search-results" aria-label="Search results">
+      {hits.map((h) => (
+        <li key={h.doc_id}>
+          <a className="search-hit" href={`#/doc/${h.doc_id}/${h.page}`}>
+            <span className="hit-title"><FileText /> {h.name} <span className="badge badge-outline">page {h.page}</span></span>
+            <span className="hit-snippet">{h.snippet}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Check, ChevronLeft, FileText, MessageSquare, Plus, Square, TriangleAlert, X } from "lucide-react";
 import Markdown from "react-markdown";
-import { api, chat, type ChatTurn, type Doc } from "../api";
+import { api, chat, type ChatSource, type ChatTurn, type Doc } from "../api";
 import EnginePills from "../components/EnginePills";
 import Popover from "../components/Popover";
 
 interface Message extends ChatTurn {
   error?: boolean;
-  cut?: string[]; // pages that did not fit, so this answer cannot use them
+  sources?: ChatSource[]; // the pages the answer was drawn from, when only matching passages were sent
 }
 
 const EXAMPLES = [
@@ -45,6 +45,7 @@ export default function ChatPage({ docId }: { docId?: string }) {
 
   const byId = useMemo(() => new Map(docs.map((d) => [d.id, d])), [docs]);
   const chosen = scope.map((id) => byId.get(id)).filter((d): d is Doc => !!d);
+  const chosenOne = chosen.length === 1; // with one document the chips need only the page
   // A document with no pages has nothing to ask about.
   const shown = docs.filter((d) => d.pages.length > 0 && (!query.trim() || d.name.toLowerCase().includes(query.trim().toLowerCase())));
   const toggle = (id: string) => setScope((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -68,7 +69,7 @@ export default function ChatPage({ docId }: { docId?: string }) {
       await chat(scope, history, (e) => {
         if ("t" in e) patch((m) => ({ ...m, content: m.content + e.t }));
         else if ("error" in e) patch((m) => ({ ...m, content: e.error, error: true }));
-        else if (e.cut.length) patch((m) => ({ ...m, cut: e.cut }));
+        else if (e.sources.length) patch((m) => ({ ...m, sources: e.sources }));
       }, controller.signal);
     } catch (e) {
       if (!controller.signal.aborted) patch((m) => ({ ...m, content: e instanceof Error ? e.message : String(e), error: true }));
@@ -122,11 +123,16 @@ export default function ChatPage({ docId }: { docId?: string }) {
                     {!m.content ? (busy && i === messages.length - 1 ? <span className="typing" aria-label="Writing"><i /><i /><i /></span> : null)
                       : m.role === "assistant" && !m.error ? <Markdown>{m.content}</Markdown> : m.content}
                   </div>
-                  {m.cut && (
-                    <p className="small muted bubble-note">
-                      Too long to read in full, so this answer could not use: {m.cut.slice(0, 4).join("; ")}
-                      {m.cut.length > 4 ? ` and ${m.cut.length - 4} more pages` : ""}.
-                    </p>
+                  {m.sources && (
+                    <div className="bubble-sources">
+                      <span className="small muted">Read from</span>
+                      {m.sources.map((s) => (
+                        <a key={`${s.doc_id}-${s.page}`} className="chip source-chip" href={`#/doc/${s.doc_id}/${s.page}`}
+                          title={`Open ${s.name}, page ${s.page}`}>
+                          <FileText /><span className="scope-name">{chosenOne ? "" : `${s.name}, `}p. {s.page}</span>
+                        </a>
+                      ))}
+                    </div>
                   )}
                 </div>
               ))}

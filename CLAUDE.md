@@ -168,17 +168,29 @@ automatically. Gaps: other prompts (sorting) and the PDF fonts assume Latin text
 needs a font in `render/` and a PaddleOCR model that is installed. The pair must differ (the API rejects
 equal ones).
 
-### Chat with documents (`ai/chat.py`, `api/chat.py`, `pages/ChatPage.tsx`)
+### Chat with documents and search (`ai/chat.py`, `ai/index.py`, `api/chat.py`, `api/search.py`, `pages/ChatPage.tsx`)
 
 `#/chat` (and `#/chat/<doc id>` with that document chosen; the Library bar and the document "..." menu link to it). The scope is the
-documents in the chips above the input. `POST /api/chat {doc_ids, messages}` puts each document's text (`jobs.page_text`: the
-translation where there is one, the OCR text otherwise, "(not read yet)" for unread pages) into the system prompt, so the model
-answers from it only, and streams the reply as JSON lines (`{"t"}`, then `{"done", "cut"}`, or `{"error"}`;
-`OllamaTranslator.chat_stream`, on `chat_model`, `num_ctx` 24576). Up to `TEXT_BUDGET` characters nothing is cut; beyond it each
-document gets a share (short ones leave theirs to long ones) and the reply carries `cut` (the pages left out), which the UI shows under the answer.
-The conversation lives only in the page (no history yet). Replies render as Markdown (`react-markdown`). **Next:** embeddings
-(`bge-m3`) plus FTS5 retrieval for scopes that do not fit, document search, saved chats. Open WebUI and LangChain were
-considered and rejected (branding clause and a second app; weight for ~150 lines).
+documents in the chips above the input. `POST /api/chat {doc_ids, messages}` streams the reply as JSON lines (`{"t"}`, then
+`{"done", "sources"}`, or `{"error"}`; `OllamaTranslator.chat_stream`, on `chat_model`, `num_ctx` 24576). The documents' text
+(`jobs.page_text`: the translation where there is one, the OCR text otherwise, "(not read yet)" for unread pages) goes into the
+system prompt **whole when it fits `TEXT_BUDGET`** (48000 chars; complete answers). Otherwise only the **matching passages** are sent
+(`EXCERPTS` 14, a few per document, in reading order, each marked `[Document, p. N]`) and `sources` (document, page) come back; the
+screen shows them as chips linking to `#/doc/<id>/<page>` (`DocPage` takes `startPage`). A short follow-up is searched together
+with the question before it. Replies render as Markdown (`react-markdown`). The conversation lives only in the page (no history yet).
+
+**Index** (migration `004`): per page, chunks of about 800 characters (`chunk_text`) in `chunks`, each with a bge-m3 embedding
+(float32, unit length) and a row in `chunks_fts` (FTS5, `tokenize="trigram"`, so "forderung" finds "Rückforderung"). Chunks belong to a page
+(`ON DELETE CASCADE`), so deleting, moving or reordering pages needs no hook; trashed documents are filtered out of searches. `index_doc` skips
+pages whose text, document name and model are unchanged, and redoes pages that were indexed without vectors once Ollama is up.
+`index.prepare(doc_ids)` indexes lazily (on the first chat that needs excerpts or the first search; about 25 s for the whole archive).
+`index.search` fuses cosine (numpy) and bm25 by reciprocal rank with a per-document quota. **English questions over German text:** embeddings alone
+ranked the wrong clauses, so `index.keywords` asks the chat model for search words in the scan language (plain text, `num_predict` 120,
+deduplicated, because a 4B model sometimes repeats without end and JSON then never closes); the full-text search uses those words
+and the meaning search appends them. `GET /api/search?q=&folder=&tag=` (Library search box) returns one row per document with the best page and a snippet.
+**Embeddings run on the CPU** (`num_gpu` 0 in `OllamaTranslator.embed`): on the GPU Ollama's runner dies with 0xc000001d on real text (cuBLAS, as
+above; chat models never reach it), renaming `ggml-cpu-alderlake.dll` to `.bak` does not change that. About 4 chunks per second.
+**Next:** saved chats. Open WebUI and LangChain were considered and rejected (branding clause and a second app; weight for ~150 lines).
 
 ### Helper services (`services.py`, `api/services.py`, Settings > Services)
 

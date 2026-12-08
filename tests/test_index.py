@@ -153,3 +153,51 @@ def test_the_page_number_follows_the_page_when_pages_are_reordered(data_dir, mon
     with storage.editing(a) as d:
         d["pages"].reverse()
     assert index.search("beta", [a])[0].page == 1
+
+
+def test_pages_indexed_without_an_embedder_get_vectors_once_one_is_available(data_dir, monkeypatch):
+    a = doc_with("Brief A", 1)
+    with_text(monkeypatch, {"Brief A": [("Miete", "")]})
+    index.index_doc(a, None, "bge-m3")
+    embed = FakeEmbed()
+    assert index.index_doc(a, embed, "bge-m3") == 1 and embed.seen  # same text and model, but no vector yet
+    assert index.index_doc(a, embed, "bge-m3") == 0
+
+
+def test_filler_words_are_left_out_of_the_full_text_query():
+    assert index._fts_query("What is the notice period?") == '"notice" OR "period"'
+    assert index._fts_query("Wann ist die Kündigungsfrist") == '"Kündigungsfrist"'
+
+
+def test_extra_search_words_let_an_english_question_find_german_text(data_dir, monkeypatch):
+    a = doc_with("Vertrag", 1)
+    with_text(monkeypatch, {"Vertrag": [("(5) Die Kündigungsfrist beträgt drei Monate.", "")]})
+    index.index_doc(a)
+    assert index.search("notice period", [a]) == []  # no shared word
+    hits = index.search("notice period", [a], extra="Kündigungsfrist Kündigung notice")
+    assert hits and "Kündigungsfrist" in hits[0].text
+
+
+def test_keywords_come_from_the_chat_model_without_repeats_and_fail_quietly(monkeypatch):
+    class Model:
+        def chat_text(self, system, user, num_predict=0, model=""):
+            assert "German" in system and user == "notice period?" and 0 < num_predict <= 200  # a runaway reply is cut short
+            return "Kündigungsfrist, Kündigung; Kündigungsfrist {english}: notice period the 2024 Kündigung"
+
+    monkeypatch.setattr(index, "get_translator", lambda: Model())
+    monkeypatch.setattr(index, "scan_names", lambda: "German")
+    assert index.keywords("notice period?") == "Kündigungsfrist Kündigung english notice period"
+
+    class Runaway:
+        def chat_text(self, *a, **k):
+            return " ".join(f"Wort{chr(97 + i % 26)}{chr(97 + i // 26)}x" for i in range(100))
+
+    monkeypatch.setattr(index, "get_translator", lambda: Runaway())
+    assert len(index.keywords("x?").split()) == 16  # cut to the first 16 words
+
+    class Down:
+        def chat_text(self, *a, **k):
+            raise ConnectionError("ollama is not running")
+
+    monkeypatch.setattr(index, "get_translator", lambda: Down())
+    assert index.keywords("notice period?") == ""

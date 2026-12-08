@@ -146,13 +146,29 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 
 const d = (id: string) => `/api/docs/${id}`;
 
+/** A document that matches a search: its best page and a piece of the text around the match. */
+export interface SearchHit {
+  doc_id: string;
+  name: string;
+  page: number;
+  snippet: string;
+  score: number;
+}
+
 export interface ChatTurn {
   role: "user" | "assistant";
   content: string;
 }
 
-/** One line of the streamed chat reply: a piece of text, the end (`cut`: the pages that did not fit), or an error. */
-export type ChatEvent = { t: string } | { done: true; cut: string[] } | { error: string };
+/** A page an answer was drawn from. */
+export interface ChatSource {
+  doc_id: string;
+  name: string;
+  page: number;
+}
+
+/** One line of the streamed chat reply: a piece of text, the end (with `sources` when only matching passages were sent), or an error. */
+export type ChatEvent = { t: string } | { done: true; sources: ChatSource[] } | { error: string };
 
 /** Ask a question about some documents and call `on` for each piece of the answer as it arrives. */
 export async function chat(docIds: string[], messages: ChatTurn[], on: (e: ChatEvent) => void, signal?: AbortSignal) {
@@ -191,6 +207,10 @@ export const api = {
     const q = view.kind === "folder" ? `?folder=${view.id}` : view.kind === "unfiled" ? "?folder=none"
       : view.kind === "tag" ? `?tag=${view.id}` : view.kind === "trash" ? "?trash=true" : "";
     return req<Doc[]>("GET", `/api/docs${q}`);
+  },
+  search: (q: string, view: LibraryView = { kind: "all" }) => {
+    const scope = view.kind === "folder" ? `&folder=${view.id}` : view.kind === "unfiled" ? "&folder=none" : view.kind === "tag" ? `&tag=${view.id}` : "";
+    return req<SearchHit[]>("GET", `/api/search?q=${encodeURIComponent(q)}${scope}`);
   },
   emptyTrash: () => req<{ deleted: number }>("POST", "/api/docs/trash/empty"),
   moveDoc: (id: string, folder_id: string | null) => req<Doc>("PATCH", d(id), { folder_id }),

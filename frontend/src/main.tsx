@@ -20,8 +20,8 @@ function useHashRoute() {
 }
 
 function App() {
-  const [view, id] = useHashRoute();
-  if (view === "doc" && id) return <DocPage key={id} id={id} />;
+  const [view, id, extra] = useHashRoute();
+  if (view === "doc" && id) return <DocPage key={id} id={id} startPage={Number(extra) || undefined} />;
   if (view === "settings") return <SettingsPage />;
   if (view === "chat") return <ChatPage key={id ?? ""} docId={id} />;
   if (view === "folder" && id) return <Library view={{ kind: "folder", id }} />;

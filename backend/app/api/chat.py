@@ -29,7 +29,7 @@ class ChatRequest(BaseModel):
 @router.post("")
 def ask(req: ChatRequest):
     """Answer the last question from the chosen documents. The reply streams as one JSON object per line:
-    {"t": text} pieces, then {"done": true, "cut": whether some document text did not fit}, or {"error": message}."""
+    {"t": text} pieces, then {"done": true, "sources": [{doc_id, name, page}]} (set when only matching passages were sent), or {"error": message}."""
     if req.messages[-1].role != "user":
         raise HTTPException(400, "the last message must be the question")
     for doc_id in req.doc_ids:

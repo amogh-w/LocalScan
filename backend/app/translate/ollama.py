@@ -134,14 +134,15 @@ class OllamaTranslator:
         schema = {"type": "object", "properties": {i: {"type": "string"} for i in ids}, "required": ids}
         return self.chat_json(system, user, schema, model=self._model())
 
-    def chat_json(self, system: str, user: str, schema: dict[str, Any], model: str = "") -> dict[str, Any]:
-        """One chat turn whose reply must match `schema` (Ollama structured outputs), on the chat model."""
+    def chat_json(self, system: str, user: str, schema: dict[str, Any], model: str = "", num_predict: int = 0) -> dict[str, Any]:
+        """One chat turn whose reply must match `schema` (Ollama structured outputs), on the chat model.
+        `num_predict` caps the reply in tokens (a small model can run on without end; the reply is then not valid JSON)."""
         body: dict[str, Any] = {
             "model": model or self.chat_model or self._model(),
             "stream": False,
             "think": False,
             "format": schema,
-            "options": {"temperature": self.temperature, "num_ctx": 16384},
+            "options": {"temperature": self.temperature, "num_ctx": 16384, **({"num_predict": num_predict} if num_predict else {})},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
         r = httpx.post(f"{self.url}/api/chat", json=body, timeout=self.timeout)
@@ -151,12 +152,32 @@ class OllamaTranslator:
         r.raise_for_status()
         return _parse_json(r.json()["message"]["content"])
 
+    def chat_text(self, system: str, user: str, num_predict: int = 200, model: str = "") -> str:
+        """One short free-text chat turn on the chat model, cut off after `num_predict` tokens."""
+        body: dict[str, Any] = {
+            "model": model or self.chat_model or self._model(),
+            "stream": False,
+            "think": False,
+            "options": {"temperature": 0.2, "num_ctx": 4096, "num_predict": num_predict, "repeat_penalty": 1.3},
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        r = httpx.post(f"{self.url}/api/chat", json=body, timeout=self.timeout)
+        if r.status_code == 400 and "think" in r.text:
+            body.pop("think")
+            r = httpx.post(f"{self.url}/api/chat", json=body, timeout=self.timeout)
+        r.raise_for_status()
+        return r.json()["message"]["content"]
+
     def embed(self, texts: list[str], batch: int = 32) -> list[list[float]]:
-        """One embedding per text, from the embedding model (bge-m3 by default), in batches."""
+        """One embedding per text, from the embedding model (bge-m3 by default), in batches.
+
+        It runs on the CPU (`num_gpu` 0): on this PC the GPU path goes through cuBLAS, which dies with an illegal instruction
+        on real text (Windows hides AVX-512 from it, see CLAUDE.md). Chat models never hit that, embedding models do.
+        About 4 chunks of 800 characters per second, once per page."""
         out: list[list[float]] = []
         for i in range(0, len(texts), batch):
-            r = httpx.post(f"{self.url}/api/embed", json={"model": self.embed_model, "input": texts[i:i + batch]},
-                           timeout=self.timeout)
+            r = httpx.post(f"{self.url}/api/embed", timeout=self.timeout,
+                           json={"model": self.embed_model, "input": texts[i:i + batch], "options": {"num_gpu": 0}})
             r.raise_for_status()
             out += r.json()["embeddings"]
         return out

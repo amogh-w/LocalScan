@@ -14,6 +14,8 @@ import numpy as np
 
 from .. import jobs, storage
 from ..db import connection as db
+from ..languages import scan_names
+from ..translate.registry import get_translator
 
 log = logging.getLogger(__name__)
 
@@ -72,11 +74,13 @@ def index_doc(doc_id: str, embed: Embed | None = None, model: str = "") -> int:
     existing = {r["page_id"]: r["hash"] for r in db.conn().execute(
         f"SELECT page_id, hash FROM indexed_pages WHERE page_id IN ({','.join('?' * len(doc['pages']))})",
         [p["id"] for p in doc["pages"]])} if doc["pages"] else {}
+    # Pages indexed while the embedder was down have chunks without a vector; with an embedder they are done again.
+    unembedded = {r[0] for r in db.conn().execute("SELECT DISTINCT page_id FROM chunks WHERE embedding IS NULL")} if embed else set()
     for page, (en, src) in zip(doc["pages"], page_texts(doc)):
         if en is None and not src:
             continue  # not read yet
         digest = hashlib.sha1(f"{model}|{doc['name']}|{en}|{src}".encode()).hexdigest()
-        if existing.get(page["id"]) == digest:
+        if existing.get(page["id"]) == digest and page["id"] not in unembedded:
             continue
         parts = [("en", c) for c in chunk_text(en or "")]
         if src and src != en:
@@ -115,16 +119,48 @@ class Hit:
     score: float
 
 
+# Words that say nothing about a passage; left out of the full-text query so they do not match everything.
+STOP = set("""the and for are but not you your with from that this what which who whom when where why how can does did has have
+had was were will would should could may might about into over than then them they their there here also any all some
+more most much many only just per its our out off one two der die das den dem des ein eine einer eines einem einen und
+oder aber nicht ist sind war waren wird werden wurde wurden hat haben hatte mit von vom zum zur bei nach aus auf für
+über unter wie was wer wen wem wann wo warum kann muss soll darf auch noch nur sich""".split())
+
+
 def _fts_query(query: str) -> str:
-    """Every word of three or more letters as a quoted term (the trigram index cannot match shorter ones), joined by OR."""
-    words = re.findall(r"\w{3,}", query)
+    """Words of three or more letters (the trigram index cannot match shorter ones) as quoted terms joined by OR,
+    without the filler words every passage contains."""
+    words = [w for w in re.findall(r"\w{3,}", query) if w.lower() not in STOP]
     return " OR ".join(f'"{w}"' for w in dict.fromkeys(words))
 
 
+KEYWORDS_SYSTEM = (
+    "You help search scanned documents written in {src}. Given a question, write search words that would appear in the "
+    "passage that answers it. At least 8 of them must be in {src} (not English): the key terms, their compound words and "
+    "the wording a contract or an official letter would use. Add 3 English words last. Output only the words, separated "
+    "by spaces."
+)
+
+
+def keywords(question: str, limit: int = 16) -> str:
+    """The question's key terms in the scan language and English, so an English question finds German text. A small model
+    sometimes repeats itself without end, so the words are taken one by one, without repeats, up to `limit`. Empty when the
+    chat model is not available (search then uses the question as it is)."""
+    try:
+        text = get_translator().chat_text(KEYWORDS_SYSTEM.format(src=scan_names()), question, num_predict=120)
+    except Exception as e:  # noqa: BLE001 - Ollama down or no chat model: plain search
+        log.warning("search words could not be made: %s", e)
+        return ""
+    words = dict.fromkeys(w for w in re.findall(r"[^\W\d_]{3,}", text) if w.lower() not in STOP)
+    return " ".join(list(words)[:limit])
+
+
 def search(query: str, doc_ids: list[str] | None = None, embed: Embed | None = None, per_doc: int = 4,
-           limit: int = 12) -> list[Hit]:
+           limit: int = 12, extra: str = "") -> list[Hit]:
     """The best chunks for `query`, in the given documents (all that are not in the trash when None): meaning (cosine) and
-    exact fragments (bm25) fused by rank. At most `per_doc` per document, so one long document cannot crowd out the rest."""
+    exact fragments (bm25) fused by rank. At most `per_doc` per document, so one long document cannot crowd out the rest.
+    `extra` is more search words for the same question (`keywords`); the full-text search uses them instead of the
+    question's own words, the meaning search adds them to the question."""
     c = db.conn()
     where, args = "d.deleted_at IS NULL", []
     if doc_ids is not None:
@@ -144,14 +180,14 @@ def search(query: str, doc_ids: list[str] | None = None, embed: Embed | None = N
         withvec = [r for r in rows if r["embedding"]]
         if withvec:
             try:
-                q = _unit(embed([query]))[0]
+                q = _unit(embed([(query + " " + extra).strip()]))[0]
                 m = np.vstack([np.frombuffer(r["embedding"], dtype=np.float32) for r in withvec])
                 for rank, i in enumerate(np.argsort(-(m @ q))):
                     score[withvec[i]["id"]] = score.get(withvec[i]["id"], 0) + 1 / (RRF_K + rank)
             except Exception as e:  # noqa: BLE001 - Ollama down: full-text alone
                 log.warning("query embedding failed, using full-text only: %s", e)
 
-    match = _fts_query(query)
+    match = _fts_query(extra or query)
     if match:
         found = c.execute("SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY bm25(chunks_fts)", (match,)).fetchall()
         rank = 0
@@ -170,3 +206,21 @@ def search(query: str, doc_ids: list[str] | None = None, embed: Embed | None = N
         if len(hits) >= limit:
             break
     return hits
+
+
+def default_embedder() -> tuple[Embed | None, str]:
+    """The Ollama embedder and its model name, or (None, "") when Ollama is not running."""
+    translator = get_translator()
+    ok, _ = translator.health()
+    return (translator.embed, translator.embed_model) if ok else (None, "")
+
+
+def prepare(doc_ids: list[str]) -> Embed | None:
+    """Index the documents that need it and return the embedder to search with (None: full-text only)."""
+    embed, model = default_embedder()
+    for doc_id in doc_ids:
+        try:
+            index_doc(doc_id, embed, model)
+        except KeyError:
+            pass  # deleted meanwhile
+    return embed
