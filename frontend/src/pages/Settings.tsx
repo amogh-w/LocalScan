@@ -100,6 +100,20 @@ export default function SettingsPage() {
                   ))}
                 </Select>
               </label>
+              <label className="labelled">
+                Model for AI names and sorting
+                <Select value={s.ollama_chat_model} onChange={(e) => save({ ollama_chat_model: e.target.value })}>
+                  <option value="">Same as the translation model</option>
+                  {s.ollama_models.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <p className="muted small">
+                TranslateGemma only translates, so the AI name and Sort with AI need a general model here (for example qwen2.5:14b).
+              </p>
               {s.ollama_error && <p className="error small">Can't list models: {s.ollama_error}</p>}
               <label className="labelled">
                 Ollama URL

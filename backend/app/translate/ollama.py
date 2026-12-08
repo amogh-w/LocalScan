@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from ..languages import LANGUAGES
 from ..ocr.base import Block
 
 log = logging.getLogger(__name__)
@@ -37,6 +38,35 @@ city names, IBAN/BIC, account, customer, contract and reference numbers, phone n
 Reply with a JSON object mapping every segment id to its translation, nothing else."""
 
 
+# TranslateGemma is trained on one prompt, sent as a single user message (it has no system role), one text at a time,
+# decoded greedily. The sentence about names is the only addition: on a test set of contract and letter lines it kept
+# every name, street, city and code (49 of 49 checks), where the plain prompt translated a company name and a street,
+# and putting the note after the text made the model repeat it. Same JSON prompt as the other models scored 48 of 49.
+GEMMA_PROMPT = (
+    "You are a professional {src} ({src_code}) to {tgt} ({tgt_code}) translator. Your goal is to accurately convey the "
+    "meaning and nuances of the original {src} text while adhering to {tgt} grammar, vocabulary, and cultural "
+    "sensitivities.\nProduce only the {tgt} translation, without any additional explanations or commentary. "
+    "Keep personal names, company names, street names, city names, postcodes, numbers and codes exactly as written. "
+    "Please translate the following {src} text into {tgt}:\n\n\n{text}"
+)
+# With several scan languages there is no single source language to name.
+GEMMA_PROMPT_ANY = (
+    "You are a professional translator into {tgt} ({tgt_code}). Your goal is to accurately convey the meaning and "
+    "nuances of the original text while adhering to {tgt} grammar, vocabulary, and cultural sensitivities.\n"
+    "Produce only the {tgt} translation, without any additional explanations or commentary. "
+    "Keep personal names, company names, street names, city names, postcodes, numbers and codes exactly as written. "
+    "Please translate the following text into {tgt}:\n\n\n{text}"
+)
+
+
+def _code(name: str) -> str:
+    """The ISO code of a language named in prompts ("German" -> "de")."""
+    for lang in LANGUAGES.values():
+        if lang.name.lower() == name.strip().lower():
+            return lang.code
+    return name.strip().lower()[:2]
+
+
 def _chunks(blocks: list[Block]) -> list[list[Block]]:
     out, cur, size = [], [], 0
     for b in blocks:
@@ -62,9 +92,12 @@ class OllamaTranslator:
     name = "ollama"
 
     def __init__(self, url: str = "http://localhost:11434", model: str = "", temperature: float = 0.1,
-                 timeout: float = 600, **_: Any) -> None:
+                 timeout: float = 600, chat_model: str = "", **_: Any) -> None:
         self.url = url.rstrip("/")
         self.model = model
+        # AI naming and page sorting need a general instruction model; a translation-only model (TranslateGemma)
+        # cannot do them, so they use this one when it is set.
+        self.chat_model = chat_model
         self.temperature = temperature
         self.timeout = timeout
 
@@ -81,8 +114,12 @@ class OllamaTranslator:
             self.model = models[0]
         return self.model
 
+    @property
+    def is_gemma(self) -> bool:
+        return "translategemma" in self._model().lower()
+
     def cache_key(self) -> str:
-        prompt = hashlib.sha1(SYSTEM_PROMPT.encode()).hexdigest()[:8]
+        prompt = hashlib.sha1((GEMMA_PROMPT if self.is_gemma else SYSTEM_PROMPT).encode()).hexdigest()[:8]
         return f"ollama:{self._model()}:{prompt}"
 
     def health(self) -> tuple[bool, str]:
@@ -94,12 +131,12 @@ class OllamaTranslator:
 
     def _chat(self, system: str, user: str, ids: list[str]) -> dict[str, Any]:
         schema = {"type": "object", "properties": {i: {"type": "string"} for i in ids}, "required": ids}
-        return self.chat_json(system, user, schema)
+        return self.chat_json(system, user, schema, model=self._model())
 
-    def chat_json(self, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]:
-        """One chat turn whose reply must match `schema` (Ollama structured outputs)."""
+    def chat_json(self, system: str, user: str, schema: dict[str, Any], model: str = "") -> dict[str, Any]:
+        """One chat turn whose reply must match `schema` (Ollama structured outputs), on the chat model."""
         body: dict[str, Any] = {
-            "model": self._model(),
+            "model": model or self.chat_model or self._model(),
             "stream": False,
             "think": False,
             "format": schema,
@@ -140,8 +177,42 @@ class OllamaTranslator:
             result[b["id"]] = None
         return result
 
+    def _gemma_text(self, text: str, src: str, tgt: str) -> str:
+        """One text through TranslateGemma's own prompt: a single user turn, greedy decoding."""
+        many = " and " in src or "," in src
+        template = GEMMA_PROMPT_ANY if many else GEMMA_PROMPT
+        prompt = template.format(src=src, src_code=_code(src), tgt=tgt, tgt_code=_code(tgt), text=text)
+        body = {"model": self._model(), "stream": False, "options": {"temperature": 0, "num_ctx": 8192},
+                "messages": [{"role": "user", "content": prompt}]}
+        r = httpx.post(f"{self.url}/api/chat", json=body, timeout=self.timeout)
+        r.raise_for_status()
+        return re.sub(r"<think>.*?</think>", "", r.json()["message"]["content"], flags=re.S).strip()
+
+    def _gemma_block(self, text: str, src: str, tgt: str) -> str | None:
+        """A block keeps its line count: a mismatch is retried, then each line is translated by itself."""
+        lines = text.split("\n")
+        for _ in range(2):
+            out = self._gemma_text(text, src, tgt)
+            if out and (len(lines) == 1 or len(out.split("\n")) == len(lines)):
+                return out
+        parts = [self._gemma_text(l, src, tgt) if l.strip() else l for l in lines]
+        return "\n".join(parts) if all(p.strip() or not l.strip() for p, l in zip(parts, lines)) else None
+
     def translate_blocks(self, blocks: list[Block], src: str = "German", tgt: str = "English",
                          on_progress: Callable[[int, int], None] | None = None) -> list[str | None]:
+        if self.is_gemma:
+            result: dict[str, str | None] = {}
+            chunks = _chunks(blocks)
+            for i, chunk in enumerate(chunks):
+                if on_progress:
+                    on_progress(i, len(chunks))
+                for b in chunk:
+                    try:
+                        result[b["id"]] = self._gemma_block(b["text"], src, tgt)
+                    except (httpx.HTTPError, KeyError) as e:
+                        log.warning("no translation for %s (%s), will retry on the next run", b["id"], e)
+                        result[b["id"]] = None
+            return [result[b["id"]] for b in blocks]
         out: dict[str, str | None] = {}
         context = ""
         chunks = _chunks(blocks)

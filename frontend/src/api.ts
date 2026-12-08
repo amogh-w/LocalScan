@@ -90,6 +90,7 @@ export interface Settings {
   translator: string;
   ollama_url: string;
   ollama_model: string;
+  ollama_chat_model: string;
   ollama_models: string[];
   ollama_error: string | null;
   ocr: string;
@@ -206,7 +207,7 @@ export const api = {
   docText: (id: string) => req<{ text: string }>("GET", `${d(id)}/text`),
   translationStatus: (id: string) => req<Record<string, PageTranslation>>("GET", `${d(id)}/translation-status`),
   getSettings: () => req<Settings>("GET", "/api/settings"),
-  putSettings: (patch: Partial<Pick<Settings, "ollama_model" | "ollama_url" | "paddle_url">> & { ocr_engine?: string; scan_languages?: string[]; translate_to?: string; images?: Record<string, number>; export?: Record<string, number | string> }) =>
+  putSettings: (patch: Partial<Pick<Settings, "ollama_model" | "ollama_chat_model" | "ollama_url" | "paddle_url">> & { ocr_engine?: string; scan_languages?: string[]; translate_to?: string; images?: Record<string, number>; export?: Record<string, number | string> }) =>
     req<Settings>("PUT", "/api/settings", patch),
   health: () => req<Health>("GET", "/api/health"),
   services: () => req<ServiceInfo[]>("GET", "/api/services"),

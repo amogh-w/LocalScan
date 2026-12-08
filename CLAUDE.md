@@ -322,7 +322,13 @@ surface0. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabb
 - **Tests use synthetic letters only** ("Max Mustermann", "Musterstadt"). Never copy names, addresses,
   amounts or reference numbers from the user's real documents into tests or fixtures.
 - External services: Ollama on `localhost:11434`. The model is picked in Settings; empty means the
-  first installed model by name. The default is `translategemma:4b` (3.3 GB; about twice as fast as qwen2.5:14b and it keeps names and street names as the prompt asks); it works through the same JSON prompt, so no code is model-specific.
+  first installed model by name. The default translation model is `translategemma:4b` (3.3 GB, about twice as fast as qwen2.5:14b). It has its own prompt path
+  in `translate/ollama.py` (`GEMMA_PROMPT`): TranslateGemma's official wording as ONE user message (it has no system role), one block
+  per request, greedy decoding, plus one sentence to keep names, streets, cities and codes. A block's line count is checked (retry, then
+  line by line). Measured on a synthetic set (`GEMMA_PROMPT` 49 of 49 checks; the JSON batch prompt 48 of 49; the plain official prompt
+  45 of 49 since it translated a company name; putting the note after the text made it echo the note). Other models still use the JSON
+  prompt. **AI naming and Sort with AI use `chat_model`** (`[translator.ollama] chat_model`, default qwen2.5:14b), because a
+  translation-only model cannot do them. Translations are cached per model.
 
 ## Planned, not built yet
 

@@ -28,7 +28,8 @@ engine = "ollama"
 
 [translator.ollama]
 url = "http://localhost:11434"
-model = "translategemma:4b"   # empty = first installed model; change it on the Settings page
+model = "translategemma:4b"   # translates; empty = first installed model; change it on the Settings page
+chat_model = "qwen2.5:14b"    # AI naming and sorting (a general model; translategemma only translates); empty = same as model
 temperature = 0.1
 timeout = 600
 

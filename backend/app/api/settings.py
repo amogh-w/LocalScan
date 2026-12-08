@@ -62,6 +62,7 @@ def server_info():
 class SettingsPatch(BaseModel):
     ocr_engine: str | None = None
     ollama_model: str | None = None
+    ollama_chat_model: str | None = None
     ollama_url: str | None = None
     paddle_url: str | None = None
     scan_languages: list[str] | None = None
@@ -84,6 +85,7 @@ def get_settings():
         "translator": v["translator"]["engine"],
         "ollama_url": v["translator"]["ollama"]["url"],
         "ollama_model": v["translator"]["ollama"].get("model", ""),
+        "ollama_chat_model": v["translator"]["ollama"].get("chat_model", ""),
         "ollama_models": models,
         "ollama_error": error,
         "ocr": v["ocr"]["engine"] if v["ocr"]["engine"] in OCR_ENGINES else OCR_DEFAULT,
@@ -103,8 +105,10 @@ def get_settings():
 @router.put("/settings")
 def put_settings(body: SettingsPatch):
     patch: dict = {}
-    if body.ollama_model is not None or body.ollama_url is not None:
+    if body.ollama_model is not None or body.ollama_url is not None or body.ollama_chat_model is not None:
         o = {}
+        if body.ollama_chat_model is not None:
+            o["chat_model"] = body.ollama_chat_model
         if body.ollama_model is not None:
             o["model"] = body.ollama_model
         if body.ollama_url is not None:
