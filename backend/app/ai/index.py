@@ -1,0 +1,172 @@
+"""A search index over the documents' text, for chat and search: chunks of about 800 characters per page, each with an
+embedding (meaning) and an entry in a trigram full-text table (exact fragments, German compounds).
+
+`embed` is any function from a list of texts to a list of vectors (`OllamaTranslator.embed`); tests pass a fake. When it is
+missing or Ollama is down, pages are still indexed for full-text and search falls back to that alone.
+"""
+import hashlib
+import logging
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+
+from .. import jobs, storage
+from ..db import connection as db
+
+log = logging.getLogger(__name__)
+
+Embed = Callable[[list[str]], list[list[float]]]
+
+CHUNK = 800  # characters per chunk
+RRF_K = 60  # reciprocal rank fusion constant
+
+
+def _split_long(paragraph: str, size: int) -> list[str]:
+    """A paragraph longer than `size`, cut at a sentence end, line end or space."""
+    out = []
+    while len(paragraph) > size:
+        cut = max(paragraph.rfind(". ", 0, size), paragraph.rfind("\n", 0, size), paragraph.rfind(" ", 0, size))
+        cut = cut + 1 if cut >= size // 2 else size
+        out.append(paragraph[:cut].strip())
+        paragraph = paragraph[cut:].strip()
+    return out + [paragraph] if paragraph else out
+
+
+def chunk_text(text: str, size: int = CHUNK) -> list[str]:
+    """Paragraphs packed into chunks of at most about `size` characters (a longer paragraph is cut)."""
+    chunks, current = [], ""
+    for para in (p.strip() for p in re.split(r"\n\s*\n", text)):
+        for piece in _split_long(para, size) if para else []:
+            if current and len(current) + len(piece) + 2 > size:
+                chunks.append(current)
+                current = piece
+            else:
+                current = f"{current}\n\n{piece}" if current else piece
+    return chunks + [current] if current else chunks
+
+
+def page_texts(doc: dict) -> list[tuple[str | None, str]]:
+    """Per page: (the translation or None when the page was not read, the text as read)."""
+    source = jobs.page_texts(doc["pages"])
+    out = []
+    for p, src in zip(doc["pages"], source):
+        try:
+            out.append((jobs.page_text(p).strip(), src.strip()))
+        except LookupError:
+            out.append((None, src.strip()))
+    return out
+
+
+def _unit(vectors: list[list[float]]) -> np.ndarray:
+    m = np.asarray(vectors, dtype=np.float32).reshape(len(vectors), -1)
+    return m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9)
+
+
+def index_doc(doc_id: str, embed: Embed | None = None, model: str = "") -> int:
+    """Bring the document's chunks up to date: only pages whose text changed are chunked and embedded again. Returns
+    the number of pages indexed."""
+    doc = storage.load_doc(doc_id)
+    todo = []  # (page id, hash, [(lang, chunk)])
+    existing = {r["page_id"]: r["hash"] for r in db.conn().execute(
+        f"SELECT page_id, hash FROM indexed_pages WHERE page_id IN ({','.join('?' * len(doc['pages']))})",
+        [p["id"] for p in doc["pages"]])} if doc["pages"] else {}
+    for page, (en, src) in zip(doc["pages"], page_texts(doc)):
+        if en is None and not src:
+            continue  # not read yet
+        digest = hashlib.sha1(f"{model}|{doc['name']}|{en}|{src}".encode()).hexdigest()
+        if existing.get(page["id"]) == digest:
+            continue
+        parts = [("en", c) for c in chunk_text(en or "")]
+        if src and src != en:
+            parts += [("src", c) for c in chunk_text(src)]
+        todo.append((page["id"], digest, parts))
+    if not todo:
+        return 0
+
+    vectors: list[bytes | None] = []
+    flat = [c for _, _, parts in todo for _, c in parts]
+    if embed and flat:
+        try:  # the document's name first, so "the employment contract" finds its chunks
+            vectors = [v.tobytes() for v in _unit(embed([f"{doc['name']}\n{c}" for c in flat]))]
+        except Exception as e:  # noqa: BLE001 - Ollama down or the model missing: full-text only
+            log.warning("embedding failed, indexing for full-text only: %s", e)
+    vectors = vectors or [None] * len(flat)
+
+    it = iter(vectors)
+    with db.transaction() as c:
+        for page_id, digest, parts in todo:
+            c.execute("DELETE FROM indexed_pages WHERE page_id = ?", (page_id,))  # chunks go with it
+            c.execute("INSERT INTO indexed_pages (page_id, hash) VALUES (?, ?)", (page_id, digest))
+            c.executemany("INSERT INTO chunks (page_id, lang, text, embedding) VALUES (?, ?, ?, ?)",
+                          [(page_id, lang, chunk, next(it)) for lang, chunk in parts])
+    return len(todo)
+
+
+@dataclass
+class Hit:
+    chunk_id: int
+    doc_id: str
+    doc_name: str
+    page: int  # 1-based position in the document
+    lang: str
+    text: str
+    score: float
+
+
+def _fts_query(query: str) -> str:
+    """Every word of three or more letters as a quoted term (the trigram index cannot match shorter ones), joined by OR."""
+    words = re.findall(r"\w{3,}", query)
+    return " OR ".join(f'"{w}"' for w in dict.fromkeys(words))
+
+
+def search(query: str, doc_ids: list[str] | None = None, embed: Embed | None = None, per_doc: int = 4,
+           limit: int = 12) -> list[Hit]:
+    """The best chunks for `query`, in the given documents (all that are not in the trash when None): meaning (cosine) and
+    exact fragments (bm25) fused by rank. At most `per_doc` per document, so one long document cannot crowd out the rest."""
+    c = db.conn()
+    where, args = "d.deleted_at IS NULL", []
+    if doc_ids is not None:
+        if not doc_ids:
+            return []
+        where += f" AND p.doc_id IN ({','.join('?' * len(doc_ids))})"
+        args = list(doc_ids)
+    rows = c.execute(
+        f"""SELECT k.id, k.lang, k.text, k.embedding, p.doc_id, p.position + 1 AS page, d.name
+            FROM chunks k JOIN pages p ON p.id = k.page_id JOIN documents d ON d.id = p.doc_id WHERE {where}""", args).fetchall()
+    if not rows:
+        return []
+    by_id = {r["id"]: r for r in rows}
+    score: dict[int, float] = {}
+
+    if embed:
+        withvec = [r for r in rows if r["embedding"]]
+        if withvec:
+            try:
+                q = _unit(embed([query]))[0]
+                m = np.vstack([np.frombuffer(r["embedding"], dtype=np.float32) for r in withvec])
+                for rank, i in enumerate(np.argsort(-(m @ q))):
+                    score[withvec[i]["id"]] = score.get(withvec[i]["id"], 0) + 1 / (RRF_K + rank)
+            except Exception as e:  # noqa: BLE001 - Ollama down: full-text alone
+                log.warning("query embedding failed, using full-text only: %s", e)
+
+    match = _fts_query(query)
+    if match:
+        found = c.execute("SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ? ORDER BY bm25(chunks_fts)", (match,)).fetchall()
+        rank = 0
+        for r in found:
+            if r["rowid"] in by_id:
+                score[r["rowid"]] = score.get(r["rowid"], 0) + 1 / (RRF_K + rank)
+                rank += 1
+
+    hits, taken = [], {}
+    for cid, s in sorted(score.items(), key=lambda kv: -kv[1]):
+        r = by_id[cid]
+        if taken.get(r["doc_id"], 0) >= per_doc:
+            continue
+        taken[r["doc_id"]] = taken.get(r["doc_id"], 0) + 1
+        hits.append(Hit(cid, r["doc_id"], r["name"], r["page"], r["lang"], r["text"], s))
+        if len(hits) >= limit:
+            break
+    return hits

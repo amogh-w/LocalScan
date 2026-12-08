@@ -30,6 +30,7 @@ engine = "ollama"
 url = "http://localhost:11434"
 model = "translategemma:4b"   # translates; empty = first installed model; change it on the Settings page
 chat_model = "qwen3.5:4b"      # AI naming and sorting (a general model; translategemma only translates); empty = same as model
+embed_model = "bge-m3"       # searching documents by meaning (ollama pull bge-m3)
 temperature = 0.1
 timeout = 600
 

@@ -92,12 +92,13 @@ class OllamaTranslator:
     name = "ollama"
 
     def __init__(self, url: str = "http://localhost:11434", model: str = "", temperature: float = 0.1,
-                 timeout: float = 600, chat_model: str = "", **_: Any) -> None:
+                 timeout: float = 600, chat_model: str = "", embed_model: str = "bge-m3", **_: Any) -> None:
         self.url = url.rstrip("/")
         self.model = model
         # AI naming and page sorting need a general instruction model; a translation-only model (TranslateGemma)
         # cannot do them, so they use this one when it is set.
         self.chat_model = chat_model
+        self.embed_model = embed_model or "bge-m3"  # for searching documents by meaning
         self.temperature = temperature
         self.timeout = timeout
 
@@ -149,6 +150,16 @@ class OllamaTranslator:
             r = httpx.post(f"{self.url}/api/chat", json=body, timeout=self.timeout)
         r.raise_for_status()
         return _parse_json(r.json()["message"]["content"])
+
+    def embed(self, texts: list[str], batch: int = 32) -> list[list[float]]:
+        """One embedding per text, from the embedding model (bge-m3 by default), in batches."""
+        out: list[list[float]] = []
+        for i in range(0, len(texts), batch):
+            r = httpx.post(f"{self.url}/api/embed", json={"model": self.embed_model, "input": texts[i:i + batch]},
+                           timeout=self.timeout)
+            r.raise_for_status()
+            out += r.json()["embeddings"]
+        return out
 
     def chat_stream(self, messages: list[dict[str, str]], model: str = "") -> Iterator[str]:
         """A free-text chat turn on the chat model, yielded piece by piece as Ollama writes it."""
