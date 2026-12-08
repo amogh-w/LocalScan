@@ -190,7 +190,11 @@ pages whose text, document name and model are unchanged, and redoes pages that w
 `index.search` fuses cosine (numpy) and bm25 by reciprocal rank with a per-document quota. **English questions over German text:** embeddings alone
 ranked the wrong clauses, so `index.keywords` asks the chat model for search words in the scan language (plain text, `num_predict` 120,
 deduplicated, because a 4B model sometimes repeats without end and JSON then never closes); the full-text search uses those words
-and the meaning search appends them. `GET /api/search?q=&folder=&tag=` (Library search box) returns one row per document with the best page and a snippet.
+and the meaning search appends them. `GET /api/search?q=&folder=&tag=` (Library search box) returns one row per document, best first, with the best page, a snippet, `match`
+("word": the page contains a search word, also as a fragment of a longer one, or "meaning") and `terms` to highlight. It searches **strictly**
+(`index.search(strict=True)`): a chunk with a search word always stays; a meaning-only match must score at least `SIM_FLOOR` 0.45 cosine, be within
+`SIM_MARGIN` 0.06 of the best one, and not sit on a garbled page (`indexed_pages.unsure`, migration `006`: the share of OCR lines under `MIN_CONF`;
+garbled pages measured 0.64 to 0.8, all others 0.08 or less, `GARBLED` 0.5). The numbers come from bge-m3 on the real documents; chat excerpts do not use strict.
 **Embeddings run on the GPU** (4 s for all 207 chunks, 10x the CPU). Stock Ollama's runner dies with 0xc000001d on real embedding text (the
 CUDA 13 runtime's cuBLAS picks AVX-512 paths; chat models never reach it; renaming CPU DLLs does not help). **`scripts/fix_ollama.py`** is the fix
 (`--apply` with Ollama stopped, no flag = check, `--undo`): it renames the AVX-512 CPU backends (and alderlake) to `.bak`, copies the cuBLAS

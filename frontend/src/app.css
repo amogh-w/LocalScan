@@ -605,3 +605,5 @@ dialog.review[open] { display: flex; flex-direction: column; }
 .chat-row .menu-item { flex: 1; min-width: 0; }
 .chat-row .btn-icon { flex: none; opacity: 0.7; }
 .chat-row .btn-icon:hover { opacity: 1; }
+.hit-snippet mark { background: color-mix(in srgb, var(--accent) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.hit-title .badge { font-weight: 500; }

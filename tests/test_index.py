@@ -201,3 +201,71 @@ def test_keywords_come_from_the_chat_model_without_repeats_and_fail_quietly(monk
 
     monkeypatch.setattr(index, "get_translator", lambda: Down())
     assert index.keywords("notice period?") == ""
+
+
+def set_unsure(doc_id, share):
+    from app.db import connection as db
+    db.conn().execute("UPDATE indexed_pages SET unsure = ? WHERE page_id IN (SELECT id FROM pages WHERE doc_id = ?)", (share, doc_id))
+
+
+def two_docs(monkeypatch):
+    a, b = doc_with("Brief A", 1), doc_with("Brief B", 1)
+    with_text(monkeypatch, {"Brief A": [("rent due monthly", "")], "Brief B": [("weather forecast tomorrow sunny", "")]})
+    embed = FakeEmbed()
+    index.index_doc(a, embed), index.index_doc(b, embed)
+    return a, b, embed
+
+
+def test_loose_search_returns_every_nearest_chunk_but_strict_only_the_close_ones(data_dir, monkeypatch):
+    a, b, embed = two_docs(monkeypatch)
+    assert {h.doc_name for h in index.search("rent due", [a, b], embed)} == {"Brief A", "Brief B"}
+    strict = index.search("rent due", [a, b], embed, strict=True)
+    assert [h.doc_name for h in strict] == ["Brief A"] and strict[0].word is True and strict[0].sim > 0.45
+
+
+class SynEmbed(FakeEmbed):
+    """Like FakeEmbed, but "lease" and "payable" mean the same as "rent" and "due": a match with no shared word."""
+    SYN = {"lease": "rent", "payable": "due"}
+
+    def __call__(self, texts):
+        return super().__call__([" ".join(self.SYN.get(w, w) for w in t.lower().split()) for t in texts])
+
+
+def test_a_meaning_only_match_is_labelled_as_such(data_dir, monkeypatch):
+    a = doc_with("Brief A", 1)
+    with_text(monkeypatch, {"Brief A": [("rent due monthly", "")]})
+    embed = SynEmbed()
+    index.index_doc(a, embed)
+    assert index.search("rent due", [a], embed)[0].word is True
+    meaning = index.search("lease payable", [a], embed, strict=True)
+    assert len(meaning) == 1 and meaning[0].word is False and meaning[0].sim > 0.45
+
+
+def test_a_word_match_always_stays_even_on_a_garbled_page(data_dir, monkeypatch):
+    a, b, embed = two_docs(monkeypatch)
+    set_unsure(a, 0.8)
+    assert [h.doc_name for h in index.search("rent", [a, b], embed, strict=True)] == ["Brief A"]  # it has the word
+
+
+def test_a_garbled_page_is_left_out_when_it_only_matches_by_meaning(data_dir, monkeypatch):
+    a = doc_with("Brief A", 1)
+    with_text(monkeypatch, {"Brief A": [("rent due monthly", "")]})
+    embed = SynEmbed()
+    index.index_doc(a, embed)
+    kept = index.search("lease payable", [a], embed, strict=True)  # no shared word
+    set_unsure(a, 0.8)
+    dropped = index.search("lease payable", [a], embed, strict=True)
+    assert (len(kept), len(dropped)) == (1, 0)
+
+
+def test_the_garbled_share_is_stored_and_filled_in_for_pages_indexed_before(data_dir, monkeypatch):
+    from app.db import connection as db
+    a = doc_with("Brief A", 1)
+    with_text(monkeypatch, {"Brief A": [("Miete", "")]})
+    embed = FakeEmbed()
+    index.index_doc(a, embed)
+    assert db.conn().execute("SELECT unsure FROM indexed_pages").fetchone()[0] == 0.0
+    db.conn().execute("UPDATE indexed_pages SET unsure = NULL")  # an index from before the column existed
+    seen = len(embed.seen)
+    assert index.index_doc(a, embed) == 0 and len(embed.seen) == seen  # measured now, nothing embedded again
+    assert db.conn().execute("SELECT unsure FROM indexed_pages").fetchone()[0] == 0.0

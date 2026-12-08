@@ -152,6 +152,8 @@ export interface SearchHit {
   name: string;
   page: number;
   snippet: string;
+  match: "word" | "meaning"; // the page has a search word, or only means something similar
+  terms: string[]; // the words to highlight
   score: number;
 }
 

@@ -8,7 +8,7 @@ import { api, flattenFolders, previewUrl, type Doc, type Folder as FolderT, type
 import { AiRenameButton, AiSuggestion, useAiRename } from "../components/AiRename";
 import NameEditor from "../components/NameEditor";
 import Sidebar, { DOC_DRAG_TYPE } from "../components/Sidebar";
-import { ask } from "../components/kit";
+import { ask, tone } from "../components/kit";
 import TagChip from "../components/TagChip";
 import { AsyncButton, PdfLinks, StatusBadge } from "../components/common";
 
@@ -239,6 +239,13 @@ export default function Library({ view }: { view: LibraryView }) {
 }
 
 /** What the search found: one row per document, with the page and the text around the match. */
+function Highlight({ text, terms }: { text: string; terms: string[] }) {
+  const words = terms.filter((t) => t.length >= 3).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return <>{text}</>;
+  // Odd positions of the split are the matches (the pattern is one capturing group), shown case-insensitively and inside longer words.
+  return <>{text.split(new RegExp(`(${words.join("|")})`, "gi")).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}</>;
+}
+
 function SearchResults({ hits, q }: { hits: SearchHit[] | null; q: string }) {
   if (hits === null) return <p className="muted lib-searching" role="status">Searching... the first search reads every document, so it can take a moment.</p>;
   if (!hits.length) return <div className="empty-state lib-empty"><Search /><p>Nothing matches "{q}".</p></div>;
@@ -247,8 +254,14 @@ function SearchResults({ hits, q }: { hits: SearchHit[] | null; q: string }) {
       {hits.map((h) => (
         <li key={h.doc_id}>
           <a className="search-hit" href={`#/doc/${h.doc_id}/${h.page}`}>
-            <span className="hit-title"><FileText /> {h.name} <span className="badge badge-outline">page {h.page}</span></span>
-            <span className="hit-snippet">{h.snippet}</span>
+            <span className="hit-title">
+              <FileText /> {h.name} <span className="badge badge-outline">page {h.page}</span>
+              <span className="badge badge-tint" style={tone(h.match === "word" ? "green" : "yellow")}
+                title={h.match === "word" ? "This page contains a word you searched for" : "No shared word: this page is about something similar"}>
+                {h.match === "word" ? "word match" : "similar meaning"}
+              </span>
+            </span>
+            <span className="hit-snippet"><Highlight text={h.snippet} terms={h.terms} /></span>
           </a>
         </li>
       ))}
