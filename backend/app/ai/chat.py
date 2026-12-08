@@ -29,8 +29,8 @@ def doc_pages(doc: dict) -> list[str]:
     return out
 
 
-def build_context(doc_ids: list[str], budget: int = TEXT_BUDGET) -> tuple[str, bool, list[str]]:
-    """(the documents as text, whether some was cut, the names of the documents)."""
+def build_context(doc_ids: list[str], budget: int = TEXT_BUDGET) -> tuple[str, list[str], list[str]]:
+    """(the documents as text, the pages that did not fit as "Name, p. N", the names of the documents)."""
     docs = [storage.load_doc(i) for i in doc_ids]
     texts = [doc_pages(d) for d in docs]
     sizes = [sum(len(t) for t in pages) for pages in texts]
@@ -39,7 +39,7 @@ def build_context(doc_ids: list[str], budget: int = TEXT_BUDGET) -> tuple[str, b
     spare = sum(max(share - s, 0) for s in sizes)
     longer = sum(s > share for s in sizes) or 1
     cap = share + spare // longer
-    cut = False
+    cut: list[str] = []
     parts = []
     for d, pages, size in zip(docs, texts, sizes):
         body = []
@@ -48,27 +48,27 @@ def build_context(doc_ids: list[str], budget: int = TEXT_BUDGET) -> tuple[str, b
             if size <= cap:
                 chunk = t
             elif left <= 0:
-                cut = True
+                cut += [f"{d['name']}, p. {m}" for m in range(n, len(pages) + 1)]
                 break
             else:
                 chunk = t[:left]
                 if len(chunk) < len(t):
                     chunk += " [...]"
-                    cut = True
+                    cut.append(f"{d['name']}, p. {n}")
             left -= len(t)
             body.append(f"--- Page {n} of {len(pages)} ---\n{chunk}")
         parts.append(f"=== Document: {d['name']} ===\n" + "\n\n".join(body))
     return "\n\n".join(parts), cut, [d["name"] for d in docs]
 
 
-def messages_for(doc_ids: list[str], history: list[dict]) -> tuple[list[dict], bool]:
+def messages_for(doc_ids: list[str], history: list[dict]) -> tuple[list[dict], list[str]]:
     context, cut, _ = build_context(doc_ids)
     system = f"{SYSTEM}\n\n{context}"
     return [{"role": "system", "content": system}, *history], cut
 
 
 def stream_answer(translator, doc_ids: list[str], history: list[dict]) -> Iterator[dict]:
-    """Events for the client: {"t": text} while the model writes, then {"done": true, "cut": bool}."""
+    """Events for the client: {"t": text} while the model writes, then {"done": true, "cut": [pages left out]}."""
     messages, cut = messages_for(doc_ids, history)
     for token in translator.chat_stream(messages):
         yield {"t": token}

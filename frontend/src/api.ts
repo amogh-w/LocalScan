@@ -151,8 +151,8 @@ export interface ChatTurn {
   content: string;
 }
 
-/** One line of the streamed chat reply: a piece of text, the end (`cut`: some document text did not fit), or an error. */
-export type ChatEvent = { t: string } | { done: true; cut: boolean } | { error: string };
+/** One line of the streamed chat reply: a piece of text, the end (`cut`: the pages that did not fit), or an error. */
+export type ChatEvent = { t: string } | { done: true; cut: string[] } | { error: string };
 
 /** Ask a question about some documents and call `on` for each piece of the answer as it arrives. */
 export async function chat(docIds: string[], messages: ChatTurn[], on: (e: ChatEvent) => void, signal?: AbortSignal) {

@@ -175,9 +175,10 @@ documents in the chips above the input. `POST /api/chat {doc_ids, messages}` put
 translation where there is one, the OCR text otherwise, "(not read yet)" for unread pages) into the system prompt, so the model
 answers from it only, and streams the reply as JSON lines (`{"t"}`, then `{"done", "cut"}`, or `{"error"}`;
 `OllamaTranslator.chat_stream`, on `chat_model`, `num_ctx` 24576). Up to `TEXT_BUDGET` characters nothing is cut; beyond it each
-document gets a share (short ones leave theirs to long ones) and the reply carries `cut`, which the UI shows under the answer.
+document gets a share (short ones leave theirs to long ones) and the reply carries `cut` (the pages left out), which the UI shows under the answer.
 The conversation lives only in the page (no history yet). Replies render as Markdown (`react-markdown`). **Next:** embeddings
-(`bge-m3`) plus FTS5 retrieval for scopes that do not fit, document search, saved chats; Open WebUI later.
+(`bge-m3`) plus FTS5 retrieval for scopes that do not fit, document search, saved chats. Open WebUI and LangChain were
+considered and rejected (branding clause and a second app; weight for ~150 lines).
 
 ### Helper services (`services.py`, `api/services.py`, Settings > Services)
 
