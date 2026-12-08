@@ -322,7 +322,7 @@ surface0. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabb
 - **Tests use synthetic letters only** ("Max Mustermann", "Musterstadt"). Never copy names, addresses,
   amounts or reference numbers from the user's real documents into tests or fixtures.
 - External services: Ollama on `localhost:11434`. The model is picked in Settings; empty means the
-  first installed model by name.
+  first installed model by name. The default is `translategemma:4b` (3.3 GB; about twice as fast as qwen2.5:14b and it keeps names and street names as the prompt asks); it works through the same JSON prompt, so no code is model-specific.
 
 ## Planned, not built yet
 

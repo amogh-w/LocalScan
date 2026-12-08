@@ -28,7 +28,7 @@ engine = "ollama"
 
 [translator.ollama]
 url = "http://localhost:11434"
-model = ""          # empty = first installed model; change it on the Settings page
+model = "translategemma:4b"   # empty = first installed model; change it on the Settings page
 temperature = 0.1
 timeout = 600
 
