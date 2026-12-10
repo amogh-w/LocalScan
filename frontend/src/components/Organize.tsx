@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Folder as FolderIcon, FolderPlus, FolderTree, Inbox, Plus, Tag as TagIcon } from "lucide-react";
+import { Check, ChevronDown, Folder as FolderIcon, FolderPlus, FolderTree, Inbox, Plus, Tag as TagIcon, X } from "lucide-react";
 import { api, flattenFolders, type Doc, type Folder, type Tag } from "../api";
 import Popover from "./Popover";
-import TagChip from "./TagChip";
 import { tone } from "./kit";
 
 interface Props {
@@ -110,10 +109,15 @@ export default function Organize({ doc, onChange, onError }: Props) {
         <span className="field-label">Tags</span>
         <div className="tag-list">
           {doc.tags.map((x) => (
-            <TagChip key={x.id} tag={x} onRemove={() => run(() => api.setDocTags(doc.id, current.filter((id) => id !== x.id)))} />
+            <span key={x.id} className="tchip" style={tone(x.color)}>
+              <TagIcon className="tchip-icon" />
+              <span className="tchip-name">{x.name}</span>
+              <button type="button" className="tchip-x" onClick={() => run(() => api.setDocTags(doc.id, current.filter((id) => id !== x.id)))}
+                aria-label={`Remove tag ${x.name}`} title="Remove tag"><X /></button>
+            </span>
           ))}
           <button ref={tagBtn} type="button" className="btn btn-sm btn-plain add-chip" aria-haspopup="dialog" aria-expanded={open === "tag"}
-            title="Add or remove tags" onClick={() => (setQuery(""), setOpen(open === "tag" ? null : "tag"))}>
+            title="Add or remove tags" aria-label={doc.tags.length ? "Add or remove tags" : "Add a tag"} onClick={() => (setQuery(""), setOpen(open === "tag" ? null : "tag"))}>
             <Plus /> {doc.tags.length ? "Tag" : "Add a tag"}
           </button>
         </div>
