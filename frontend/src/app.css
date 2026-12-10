@@ -868,3 +868,8 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .recent li:hover, .recent li:focus-within { z-index: 2; }
 .recent-item:hover .behind.b1 { transform: rotate(-5deg) translate(-4px, 2px); }
 .recent-item:hover .behind.b2 { transform: rotate(4.5deg) translate(4px, 1px); }
+
+/* Recent scans: the name takes two lines on every item, so every status sits on one row */
+.recent-item { grid-template-rows: 320px 2.5rem auto; align-content: start; }
+.recent-name { min-height: 2.5rem; align-self: start; }
+@media (max-width: 560px) { .recent-item { grid-template-rows: 236px 2.5rem auto; } }
