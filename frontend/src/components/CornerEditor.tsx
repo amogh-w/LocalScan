@@ -95,6 +95,29 @@ export default function CornerEditor({ src, aspect, corners, rotation = 0, onCom
     onCommit(ptsRef.current);
   };
 
+  // Keyboard: arrows nudge the focused handle (Shift = bigger steps); the crop is saved a moment after the last key.
+  const commitTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(commitTimer.current), []);
+  const nudge = (d: Drag) => (e: React.KeyboardEvent) => {
+    const step = e.shiftKey ? 0.02 : 0.004;
+    const dir: Record<string, Point> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const v = dir[e.key];
+    if (!v) return;
+    e.preventDefault();
+    const old = ptsRef.current;
+    const move = (q: Point): Point => {
+      const s = show(q, turns);
+      return unshow([clamp(s[0] + v[0]), clamp(s[1] + v[1])], turns);
+    };
+    const a = d.index;
+    const b = (d.index + 1) % 4;
+    setPoints(old.map((q, i) => (d.kind === "corner" ? (i === a ? move(q) : q) : i === a || i === b ? move(q) : q)));
+    window.clearTimeout(commitTimer.current);
+    commitTimer.current = window.setTimeout(() => onCommit(ptsRef.current), 400);
+  };
+  const where = (p: Point) => `${p[1] < 0.5 ? "Top" : "Bottom"} ${p[0] < 0.5 ? "left" : "right"}`;
+  const edgeName = (m: Point) => (Math.abs(m[0] - 0.5) > Math.abs(m[1] - 0.5) ? (m[0] < 0.5 ? "Left edge" : "Right edge") : m[1] < 0.5 ? "Top edge" : "Bottom edge");
+
   const shown = pts.map((p) => show(p, turns));
   const poly = shown.map(([x, y]) => `${x},${y}`).join(" ");
   const mids: Point[] = shown.map((p, i) => {
@@ -108,7 +131,8 @@ export default function CornerEditor({ src, aspect, corners, rotation = 0, onCom
   const loupeLeft = shownFocus && shownFocus[0] < 0.5;
 
   return (
-    <div className="corner-editor" onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
+    <div className="corner-editor" role="group" aria-label="Page corners. Drag a handle, or focus it and use the arrow keys."
+      onPointerMove={move} onPointerUp={end} onPointerCancel={end}>
       <div className="ce-box" ref={boxRef} style={{ aspectRatio: String(shownAspect), ["--ar" as string]: shownAspect }}>
         <TurnedImage src={src} aspect={aspect} turns={turns} />
         <svg viewBox="0 0 1 1" preserveAspectRatio="none">
@@ -122,19 +146,25 @@ export default function CornerEditor({ src, aspect, corners, rotation = 0, onCom
           <polygon points={poly} className="ce-quad" />
         </svg>
         {mids.map((m, i) => (
-          <div
+          <button
+            type="button"
             key={`m${i}`}
             className="ce-handle ce-edge"
+            aria-label={edgeName(m)}
             style={{ left: `${m[0] * 100}%`, top: `${m[1] * 100}%` }}
             onPointerDown={start({ kind: "edge", index: i, last: m })}
+            onKeyDown={nudge({ kind: "edge", index: i, last: m })}
           />
         ))}
         {shown.map((p, i) => (
-          <div
+          <button
+            type="button"
             key={`c${i}`}
             className={`ce-handle ce-corner${drag?.kind === "corner" && drag.index === i ? " active" : ""}`}
+            aria-label={`${where(p)} corner`}
             style={{ left: `${p[0] * 100}%`, top: `${p[1] * 100}%` }}
             onPointerDown={start({ kind: "corner", index: i })}
+            onKeyDown={nudge({ kind: "corner", index: i })}
           />
         ))}
         {shownFocus && box && (

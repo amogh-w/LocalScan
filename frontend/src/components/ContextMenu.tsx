@@ -23,6 +23,9 @@ export default function ContextMenu({ x, y, items, onClose }: {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: x, top: y });
   const [open, setOpen] = useState<string | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose; // callers pass a fresh function each render; the listeners below must not be re-bound for it
+  const opener = useRef<Element | null>(typeof document !== "undefined" ? document.activeElement : null);
 
   // Keep the menu inside the window, also after a submenu opens and makes it taller.
   useLayoutEffect(() => {
@@ -38,26 +41,29 @@ export default function ContextMenu({ x, y, items, onClose }: {
 
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
-    const away = (e: Event) => !ref.current?.contains(e.target as Node) && onClose();
-    const close = () => onClose();
+    const back = opener.current;
+    const away = (e: Event) => !ref.current?.contains(e.target as Node) && closeRef.current();
+    const close = () => closeRef.current();
+    const closeOnScroll = (e: Event) => !ref.current?.contains(e.target as Node) && closeRef.current(); // the menu's own list may scroll
     document.addEventListener("mousedown", away, true);
     document.addEventListener("touchstart", away, true);
-    window.addEventListener("scroll", close, true);
+    window.addEventListener("scroll", closeOnScroll, true);
     window.addEventListener("resize", close);
     window.addEventListener("blur", close);
     return () => {
       document.removeEventListener("mousedown", away, true);
       document.removeEventListener("touchstart", away, true);
-      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("scroll", closeOnScroll, true);
+      if (back instanceof HTMLElement && (document.activeElement === document.body || document.activeElement?.closest(".ctx-menu"))) back.focus(); // hand focus back to what opened the menu
       window.removeEventListener("resize", close);
       window.removeEventListener("blur", close);
     };
-  }, [onClose]);
+  }, []);
 
   const key = (e: React.KeyboardEvent) => {
     const buttons = [...(ref.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? [])];
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "Escape") onClose();
+    if (e.key === "Escape" || e.key === "Tab") onClose();
     else if (e.key === "ArrowDown") buttons[(at + 1) % buttons.length]?.focus();
     else if (e.key === "ArrowUp") buttons[(at - 1 + buttons.length) % buttons.length]?.focus();
     else if (e.key === "Home") buttons[0]?.focus();
@@ -88,7 +94,7 @@ export default function ContextMenu({ x, y, items, onClose }: {
   );
 
   return (
-    <div ref={ref} className="menu ctx-menu" role="menu" style={pos} onKeyDown={key} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} className="menu ctx-menu" role="menu" style={{ ...pos, transformOrigin: `${x - pos.left}px ${y - pos.top}px` }} onKeyDown={key} onContextMenu={(e) => e.preventDefault()}>
       {items.map((item) => (
         <div key={item.label}>
           {row(item)}

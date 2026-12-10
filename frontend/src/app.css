@@ -1008,3 +1008,58 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
   .page-panel .stage { position: sticky; top: 0; align-self: start; height: calc(100dvh - 152px); }
   .page-panel .page-tools { overflow: visible; }
 }
+
+/* ---------- Review fixes: motion, touch, focus, targets ---------- */
+/* A page change or view switch fades the new image in instead of cutting to it */
+@keyframes fade-in { from { opacity: 0; } }
+.stage .stage-img, .stage .compare img { animation: fade-in 0.15s var(--ease); }
+/* Filmstrip: press and transition, and a keyboard ring that survives picking */
+.page-thumb { transition: transform 0.15s var(--ease), border-color 0.15s var(--ease), box-shadow 0.15s var(--ease); touch-action: manipulation; -webkit-touch-callout: none; user-select: none; }
+.page-thumb:active { transform: scale(0.97); }
+.page-thumb.picked { outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), var(--paper-shadow); }
+.page-thumb:focus-visible, .ce-handle:focus-visible, .page-add:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button, a, [role=button], input, select { touch-action: manipulation; }
+/* Hover only where there is a hover: no stuck states after a tap */
+@media (hover: none) {
+  .page-thumb:hover { border-color: transparent; }
+  .page-thumb.selected:hover { border-color: var(--accent); }
+  .page-add:hover { border-color: var(--ctp-surface1); color: var(--muted); }
+  .tile:hover .tile-thumb { transform: none; }
+  .recent-item:hover img { transform: none; }
+  .recent-item:hover .behind.b1 { transform: rotate(-3.5deg) translate(-5px, 2px); }
+  .recent-item:hover .behind.b2 { transform: rotate(2.5deg) translate(5px, 1px); }
+  .lib-scan:hover::before, .lib-scan:hover::after { transform: none; }
+}
+/* Inputs never drop under 16px (iOS would zoom the page on focus) */
+input, textarea, select, .field { font-size: max(16px, calc(16px * var(--ts, 1))); }
+/* The corner handles are buttons now */
+button.ce-handle { padding: 0; font: inherit; }
+button.ce-edge { border: 0; }
+.ce-edge::after { inset: -17px -14px; }
+/* The phone action bar keeps its space, so translating does not move the page */
+.doc-action { min-height: calc(3.25rem + 8px); transition: opacity 0.15s var(--ease); }
+.doc-action.away { opacity: 0; visibility: hidden; pointer-events: none; }
+/* Targets */
+.pager-jump { min-height: 2.25rem; }
+.engine-pill .eng-start { padding: 6px 8px; margin: -6px -4px; min-height: 24px; }
+.tag-chip button, .chip button { position: relative; }
+.tag-chip button::after, .chip button::after { content: ""; position: absolute; inset: -6px; }
+/* Helper status keeps its words on a phone, only the long "ready" goes */
+@media (max-width: 760px) { .engine-pill .eng-name { display: inline; } .engine-pill .eng-state { display: none; } .engine-pill:not(.ok) .eng-state { display: inline; } }
+/* Numbers that change in place do not shift their neighbours */
+.pager-label, .page-thumb .num, .pop-count, .progress-text, .ring-num, .dot-state { font-variant-numeric: tabular-nums; }
+.progress-card circle:nth-child(2) { transition: stroke-dashoffset 0.5s var(--ease); }
+.doc-tabbar .tab { font-size: 0.75rem; font-weight: 600; transition: transform 0.15s var(--ease); }
+.doc-tabbar .tab:active { transform: scale(0.96); }
+.doc-tabbar .dot { transition: transform 0.2s var(--ease); }
+@starting-style { .doc-tabbar .dot { transform: scale(0); } }
+/* Menus: a short enter from where they were opened, and a list that scrolls on its own */
+@keyframes ctx-in { from { opacity: 0; transform: scale(0.96); } }
+.ctx-menu { animation: ctx-in 0.14s var(--ease); overscroll-behavior: contain; }
+.page-panel, .pop-list, .ctx-sub { overscroll-behavior: contain; }
+html, body { overscroll-behavior-y: none; }
+/* Notched phones held sideways */
+.workspace { padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); }
+@media (min-width: 1000px) { .workspace { padding-inline: 16px; } }
+/* The toast's drop is feedback, not a ceremony */
+.toasts .toast { animation-duration: 0.3s; }

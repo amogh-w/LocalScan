@@ -125,7 +125,7 @@ export default function Organize({ doc, onChange, onError }: Props) {
 
       {open === "folder" && (
         <Popover anchor={folderBtn.current} onClose={close} label="Choose a folder" width={320}>
-          {search("Find or create a folder...")}
+          {search("Find or create a folder…")}
           <div className="pop-list" role="listbox" aria-label="Folders">
             {!q && (
               <button type="button" className="menu-item" role="option" aria-selected={!doc.folder_id} onClick={() => pickFolder(null)}>
@@ -151,7 +151,7 @@ export default function Organize({ doc, onChange, onError }: Props) {
 
       {open === "tag" && (
         <Popover anchor={tagBtn.current} onClose={close} label="Choose tags" width={300}>
-          {search("Find or create a tag...")}
+          {search("Find or create a tag…")}
           <div className="pop-list" role="listbox" aria-label="Tags" aria-multiselectable="true">
             {shownTags.map((t) => (
               <button key={t.id} type="button" className="menu-item" role="option" aria-selected={current.includes(t.id)} onClick={() => toggleTag(t)}>

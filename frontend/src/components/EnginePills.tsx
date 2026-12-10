@@ -11,6 +11,7 @@ const NAMES: Record<string, string> = { paddle_http: "PaddleOCR", rapid: "RapidO
 export default function EnginePills({ onlyOff = false }: { onlyOff?: boolean }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [starting, setStarting] = useState<Set<string>>(new Set());
+  const [failed, setFailed] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     let alive = true;
@@ -32,7 +33,9 @@ export default function EnginePills({ onlyOff = false }: { onlyOff?: boolean }) 
     try {
       await api.startService(id);
     } catch {
-      /* the health check will keep showing it as off */
+      setStarting((s) => (s.delete(id), new Set(s)));
+      setFailed((f) => new Set(f).add(id)); // say so: Settings > Services has the log
+      return;
     }
     setTimeout(() => setStarting((s) => (s.delete(id), new Set(s))), 20000);
   };
@@ -45,8 +48,8 @@ export default function EnginePills({ onlyOff = false }: { onlyOff?: boolean }) 
           <span key={p.id} className={`engine-pill${p.ok ? " ok" : wait ? " wait" : ""}`} title={`${p.id === "ollama" ? "Translates your pages and powers chat and naming" : "Reads the text on your pages"}. ${p.detail}`}>
             <span className="eng-dot" aria-hidden="true" />
             <span className="eng-name">{p.name}</span>
-            <span className="eng-state">{p.ok ? "ready" : wait ? "starting..." : "off"}</span>
-            {!p.ok && !wait && <button type="button" className="eng-start" onClick={() => start(p.id)} title={`Start ${p.name}`}>Start</button>}
+            <span className="eng-state">{p.ok ? "ready" : wait ? "starting…" : failed.has(p.id) ? "did not start" : "off"}</span>
+            {!p.ok && !wait && <button type="button" className="eng-start" aria-label={`Start ${p.name}`} onClick={() => start(p.id)} title={`Start ${p.name}`}>{failed.has(p.id) ? "Retry" : "Start"}</button>}
           </span>
         );
       })}

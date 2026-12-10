@@ -34,7 +34,7 @@ type Tab = "pages" | "page" | "options";
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "pages", label: "Pages", icon: LayoutGrid },
   { id: "page", label: "Page", icon: Crop },
-  { id: "options", label: "Translate", icon: Languages },
+  { id: "options", label: "Document", icon: Languages },
 ];
 
 /** `startPage` (1-based, from `#/doc/<id>/<page>`) opens that page, as a search result or a chat source does. */
@@ -54,6 +54,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
   const shortcuts = useRef<{ go: (i: number) => void; index: number; count: number; translate: () => void; zoomPage: () => void } | undefined>(undefined);
   const [tstat, setTstat] = useState<Record<string, PageTranslation>>({}); // saved translation per page
   const [tab, setTab] = useState<Tab>("page");
+  const [announce, setAnnounce] = useState(""); // read out by screen readers (page changes, started jobs)
   const [addMenu, setAddMenu] = useState<{ x: number; y: number } | null>(null);
   const camInput = useRef<HTMLInputElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
@@ -90,6 +91,10 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
   useEffect(() => {
     run(() => api.getDoc(id).then(setDoc));
   }, [id, run]);
+  useEffect(() => {
+    document.title = doc ? `${doc.name} - Local Scan` : "Local Scan";
+    return () => { document.title = "Local Scan"; };
+  }, [doc?.name]);
 
   // Escape clears the picked pages (a hook, so it must stay above the early return below).
   useEffect(() => {
@@ -108,6 +113,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
     const typing = (t: EventTarget | null) => t instanceof HTMLElement && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
     const down = (e: KeyboardEvent) => {
       if (typing(e.target) || e.ctrlKey || e.metaKey || e.altKey || e.repeat && e.key.toLowerCase() === "c") return;
+      if (document.querySelector("dialog[open], [role=menu]")) return; // a confirm or a menu is open: its keys, not ours
       const s = shortcuts.current;
       if (!s) return;
       const k = e.key;
@@ -199,6 +205,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
     run(async () => {
       await saveQueue.current; // never process before the last crop/filter change is stored
       setDoc(await api.process(id, again));
+      setAnnounce("Translating started");
     });
 
   const translateThisPage = (p: Page, again = false) =>
@@ -220,7 +227,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
 
   const removeAllTranslations = async () => {
     if (!await ask({
-      title: "Remove every saved translation?", text: "This also removes the PDFs. Your pages and photos stay.",
+      title: "Remove all translations and PDFs?", text: "Your pages and photos stay.",
       ok: "Remove all", icon: "trash-2", danger: true,
     })) return;
     await run(async () => {
@@ -351,7 +358,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
     const many = ids.length > 1;
     const noun = many ? `${ids.length} pages` : "page";
     const tree = flattenFolders(folders ?? []);
-    return [
+    const list: MenuItem[] = [
       { label: `New scan from ${noun}`, icon: <FilePlus />, onSelect: () => movePagesTo(ids, undefined, "a new scan") },
       {
         label: "Move to folder", icon: <FolderInput />,
@@ -362,7 +369,13 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           ...(folders && !tree.length ? [{ label: "No folders yet", disabled: true }] : []),
         ],
       },
-      { label: `Delete ${noun}`, icon: <Trash2 />, danger: true, onSelect: () => deletePages(ids) },
+      { label: many ? `Move ${ids.length} pages to the trash` : "Move page to the trash", icon: <Trash2 />, danger: true, onSelect: () => deletePages(ids) },
+    ];
+    const at = many ? -1 : doc.pages.findIndex((q) => q.id === ids[0]);
+    return at < 0 ? list : [
+      { label: "Move earlier", icon: <ChevronLeft />, disabled: at === 0, onSelect: () => move(at, at - 1) },
+      { label: "Move later", icon: <ChevronRight />, disabled: at === doc.pages.length - 1, onSelect: () => move(at, at + 1) },
+      ...list,
     ];
   };
 
@@ -370,7 +383,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
     setSelected(pageId);
     setTab("page");
   };
-  const goTo = (i: number) => doc.pages[i] && setSelected(doc.pages[i].id);
+  const goTo = (i: number) => { if (doc.pages[i]) { setSelected(doc.pages[i].id); setAnnounce(`Page ${i + 1} of ${doc.pages.length}`); } };
   const imageFor = (big = false) => !page ? null : mode === "translated" && stat && stat.done > 0
     ? translatedUrl(id, page.id, stat.done, big ? 2400 : 1200) : previewUrl(id, page, big ? 2400 : 1200);
   shortcuts.current = {
@@ -408,7 +421,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
     </>
   );
   const addTile = (
-    <button type="button" className="page-add" disabled={busy} aria-haspopup="menu" title="Add photos or a PDF"
+    <button type="button" className="page-add" disabled={busy} aria-haspopup="menu" aria-expanded={!!addMenu} title="Add photos or a PDF"
       onClick={(e) => {
         const r = e.currentTarget.getBoundingClientRect();
         setAddMenu({ x: r.left, y: r.bottom + 4 });
@@ -423,7 +436,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         title={<DocTitle doc={doc} onChange={setDoc} onError={setError} />}
         right={
           <>
-            <button className="btn btn-icon btn-plain" aria-haspopup="menu" aria-label="More document actions" title="More"
+            <button className="btn btn-icon btn-plain" aria-haspopup="menu" aria-expanded={!!docMenu} aria-label="More document actions" title="More"
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
                 setDocMenu({ x: r.right - 250, y: r.bottom + 4 });
@@ -433,6 +446,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           </>
         }
       />
+      <div className="sr-only" role="status" aria-live="polite">{announce}</div>
       {error && <p className="error banner" role="alert">{error}</p>}
 
       <div className={`workspace show-${tab}`}>
@@ -495,11 +509,20 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                     openMenu(e.clientX, e.clientY, targets(p));
                   }}
                   aria-pressed={picked.has(p.id) || undefined}
+                  aria-current={p.id === selected ? "true" : undefined}
+                  onKeyDown={(e) => {
+                    if ((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu") {
+                      e.preventDefault();
+                      const r = e.currentTarget.getBoundingClientRect();
+                      openMenu(r.right, r.top, targets(p));
+                    } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowLeft")) { e.preventDefault(); move(i, i - 1); }
+                    else if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowRight")) { e.preventDefault(); move(i, i + 1); }
+                  }}
                   draggable={!busy}
                   onDragStart={() => (dragFrom.current = i)}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => dragFrom.current !== null && move(dragFrom.current, i)}
-                  aria-label={`Page ${i + 1}`}
+                  aria-label={`Page ${i + 1}${translatedPage(tstat[p.id]) ? ", translated" : ""}${hardToRead(tstat[p.id]) ? ", hard to read" : ""}`}
                 >
                   <img src={previewUrl(id, p, 300)} alt="" loading="lazy" />
                   <span className="num">{i + 1}</span>
@@ -546,7 +569,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                 ) : mode === "translated" ? (
                   stat && stat.done > 0 ? (
                     <>
-                      <img className="preview stage-img" src={translatedUrl(id, page.id, stat.done)} alt="Translated page"
+                      <img key={`t${page.id}`} className="preview stage-img" src={translatedUrl(id, page.id, stat.done)} alt={`Page ${index + 1} of ${doc.pages.length}, translated`}
                         title="Click to zoom (Z). Hold C to see the original." onClick={() => setZoom(imageFor(true))} />
                       <div className="stage-overlay">
                         {hardToRead(stat) && <span className="glass-chip warn"><TriangleAlert /> Hard to read</span>}
@@ -571,7 +594,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                       ) : (
                         <>
                           <h3>Page {index + 1} is not translated yet</h3>
-                          <p>Translate just this page to see the English version here. The other pages are left alone.</p>
+                          <p>Translate just this page to see its translation here. The other pages are left alone.</p>
                           <AsyncButton className="btn btn-filled" icon={<Languages />} onClick={() => translateThisPage(page)}>
                             Translate this page
                           </AsyncButton>
@@ -595,10 +618,10 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                     </figure>
                   </div>
                 ) : (
-                  <img className="preview stage-img" src={previewUrl(id, page)} alt="Preview" title="Click to zoom (Z)" onClick={() => setZoom(imageFor(true))} />
+                  <img key={`p${page.id}`} className="preview stage-img" src={previewUrl(id, page)} alt={`Page ${index + 1} of ${doc.pages.length}, cleaned scan`} title="Click to zoom (Z)" onClick={() => setZoom(imageFor(true))} />
                 )}
                 {flash && mode !== "crop" && (
-                  <div className="flash-original"><img src={previewUrl(id, page)} alt="Original page" /></div>
+                  <div className="flash-original"><img src={previewUrl(id, page)} alt="" aria-hidden="true" /></div>
                 )}
               </div>
               {group === "fix" && (
@@ -632,7 +655,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           ) : (
             <div className="empty-state">
               <Crop />
-              <p>Add a page to start cropping.</p>
+              <p>No pages yet. Add photos or import a PDF.</p>
             </div>
           )}
         </main>
@@ -711,8 +734,8 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         </div></div>
       )}
 
-      {tab === "page" && doc.pages.length > 0 && !busy && (
-        <div className="doc-action">
+      {tab === "page" && doc.pages.length > 0 && (
+        <div className={`doc-action${busy ? " away" : ""}`} aria-hidden={busy || undefined}>
           {doc.status === "done" ? (
             <button type="button" className="btn btn-filled" onClick={() => setTab("options")}><Languages /> Open the PDFs</button>
           ) : (
@@ -723,13 +746,12 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         </div>
       )}
 
-      <nav className="tabbar doc-tabbar" aria-label="Sections">
+      <nav className="tabbar doc-tabbar" aria-label="Sections" role="tablist">
         {TABS.map((t) => (
-          <button key={t.id} className="tab" onClick={() => setTab(t.id)} aria-selected={tab === t.id}
-            aria-current={tab === t.id ? "page" : undefined}>
+          <button key={t.id} className="tab" role="tab" onClick={() => setTab(t.id)} aria-selected={tab === t.id}>
             <t.icon className="size-6" />
             <span>{t.label}</span>
-            {t.id === "options" && (busy || doc.status === "done") && <span className={`dot ${doc.status}`} />}
+            {t.id === "options" && (busy || doc.status === "done") && <span className={`dot ${doc.status}`}><span className="sr-only">{busy ? "Translating" : "PDFs ready"}</span></span>}
           </button>
         ))}
       </nav>

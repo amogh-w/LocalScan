@@ -41,7 +41,7 @@ function TranslateBadge({ doc, done, working }: { doc: Doc; done: number; workin
   const total = doc.pages.length;
   if (working || doc.status === "error") return <StatusBadge doc={doc} />;
   if (done === 0) return doc.status === "done"
-    ? <span className="dot-state s-queued">Older translation</span>
+    ? <span className="dot-state s-queued">Out of date, translate again</span>
     : <span className="dot-state s-off">Not started</span>;
   const all = done === total;
   return (
@@ -56,8 +56,10 @@ export async function copyText(get: () => Promise<{ text: string }>, what: strin
     const { text } = await get();
     await navigator.clipboard.writeText(text);
     toast(`Copied ${what} (${text.length.toLocaleString()} characters)`, "success");
-  } catch {
-    toast("Could not copy: translate the page first", "error");
+  } catch (e) {
+    toast(e instanceof TypeError || (e instanceof DOMException && e.name === "NotAllowedError")
+      ? "Could not copy. Allow clipboard access and try again."
+      : "Translate the page first to copy its text.", "error");
   }
 }
 
@@ -122,10 +124,10 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
           <AsyncButton className="btn btn-sm btn-plain" icon={thisDone ? <RefreshCw /> : <Languages />}
             title={thisDone ? "Translate this page again, replacing its translation" : "Translate only this page"}
             onClick={async () => {
-              if (thisDone && !await ask({ title: "Redo this page?", text: "Its translation is replaced. This takes a moment and uses the GPU.", ok: "Redo", icon: "refresh-cw" })) return;
+              if (thisDone && !await ask({ title: `Translate page ${index + 1} again?`, text: "Its current translation is replaced.", ok: "Translate again", icon: "refresh-cw" })) return;
               await onTranslatePage(page, thisDone);
             }}>
-            {thisDone ? "Redo" : "Just this page"}
+            {thisDone ? "Translate again" : "Translate this page"}
           </AsyncButton>
         </div>
       )}

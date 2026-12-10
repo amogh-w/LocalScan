@@ -19,7 +19,7 @@ export default function ProgressCard({ title, detail, percent, step, elapsed = 0
   }, [elapsed, title]);
   const known = percent !== undefined;
   return (
-    <div className="progress-card" role="status" aria-live="polite">
+    <div className="progress-card" role="progressbar" aria-label={title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? Math.round(percent) : undefined}>
       <div className="ring">
         {known ? (
           <>
