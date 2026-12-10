@@ -229,7 +229,12 @@ export default function Library({ view }: { view: LibraryView }) {
                     {recent.map((d) => (
                       <li key={d.id}>
                         <a className="recent-item" href={`#/doc/${d.id}`} title={d.name}>
-                          <span className="stack"><img src={previewUrl(d.id, d.pages[0], 560)} alt="" loading="lazy" draggable={false} /></span>
+                          <span className="stack">
+                            {[1, 2].map((n) => d.pages[n]
+                              ? <img key={n} className={`behind b${n}`} src={previewUrl(d.id, d.pages[n], 320)} alt="" loading="lazy" draggable={false} />
+                              : <span key={n} className={`behind blank b${n}`} aria-hidden="true" />)}
+                            <img className="front" src={previewUrl(d.id, d.pages[0], 560)} alt="" loading="lazy" draggable={false} />
+                          </span>
                           <span className="recent-name">{d.name}</span>
                           <span className={`dot-state s-${d.status}`}>{d.status === "done" ? "Translated" : d.status === "error" ? "Needs a look" : d.status === "draft" ? "Ready to translate" : "In progress"}</span>
                         </a>
