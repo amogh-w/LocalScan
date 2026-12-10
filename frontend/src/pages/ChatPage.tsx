@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, Check, ChevronLeft, FileText, History, MessageSquare, Plus, Square, Trash2, TriangleAlert, X } from "lucide-react";
 import Markdown from "react-markdown";
-import { api, chat, type ChatSource, type ChatSummary, type ChatTurn, type Doc } from "../api";
+import { api, chat, previewUrl, type ChatSource, type ChatSummary, type ChatTurn, type Doc } from "../api";
 import EnginePills from "../components/EnginePills";
 import Popover from "../components/Popover";
 
@@ -111,8 +111,8 @@ export default function ChatPage({ docId }: { docId?: string }) {
   return (
     <div className="screen chat-screen">
       <header className="app-bar">
-        <a className="btn btn-icon btn-plain" href={docId ? `#/doc/${docId}` : "#/"} aria-label="Back" title="Back">
-          <ChevronLeft />
+        <a className="btn btn-plain" href={docId ? `#/doc/${docId}` : "#/"} aria-label="Back" title="Back">
+          <ChevronLeft /> <span className="bar-label">Back</span>
         </a>
         <div className="bar-title with-icon"><MessageSquare /> Chat</div>
         <EnginePills />
@@ -130,16 +130,28 @@ export default function ChatPage({ docId }: { docId?: string }) {
           {messages.length === 0 ? (
             <div className="chat-empty">
               <MessageSquare />
-              <h2>Ask about your documents</h2>
+              <h2 className="chat-title">Ask about your documents</h2>
               <p className="muted">
                 {chosen.length
                   ? `Answers come only from ${chosen.length === 1 ? "this document" : `these ${chosen.length} documents`}.`
-                  : "Choose one or more documents below, then ask. Answers come only from them."}
+                  : "Tap one or more documents, then ask. Answers come only from them."}
               </p>
               {chosen.length === 0 && (
-                <button type="button" className="btn btn-filled" onClick={() => (setQuery(""), setPicking(true))}>
-                  <Plus /> Choose documents
-                </button>
+                <>
+                  <ul className="recent chat-recent" aria-label="Recent documents">
+                    {docs.filter((d) => d.pages.length).sort((x, y) => y.created - x.created).slice(0, 6).map((d) => (
+                      <li key={d.id}>
+                        <button type="button" className="recent-item" onClick={() => toggle(d.id)} title={`Ask about ${d.name}`}>
+                          <span className="stack"><img src={previewUrl(d.id, d.pages[0], 300)} alt="" loading="lazy" draggable={false} /></span>
+                          <span className="recent-name">{d.name}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" className="btn btn-gray" onClick={() => (setQuery(""), setPicking(true))}>
+                    <Plus /> Choose other documents
+                  </button>
+                </>
               )}
               {chosen.length > 0 && (
                 <div className="chat-examples">
@@ -185,6 +197,7 @@ export default function ChatPage({ docId }: { docId?: string }) {
               </span>
             ))}
             <button ref={addBtn} type="button" className="btn btn-sm btn-plain add-chip" aria-haspopup="dialog" aria-expanded={picking}
+              hidden={messages.length === 0 && chosen.length === 0}
               onClick={() => (setQuery(""), setPicking(!picking))}>
               <Plus /> {chosen.length ? "Add" : "Choose documents"}
             </button>

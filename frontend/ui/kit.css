@@ -48,6 +48,9 @@
     /* accent as a fill under crust text, and as text: equal to the accent where that already passes 4.5:1 (macchiato, mocha) */
     --accent-solid: var(--accent);
     --accent-ink: var(--accent);
+    --green-ink: var(--ctp-green);   /* semantic colours as text: darker in Latte and Frappe so they reach 4.5:1 */
+    --red-ink: var(--ctp-red);
+    --yellow-ink: var(--ctp-yellow);
     --r-scale: 1;
     --r-ctl: calc(12px * var(--r-scale));
     --r-card: calc(20px * var(--r-scale));
@@ -61,11 +64,14 @@
   .latte {
     --accent-solid: color-mix(in srgb, var(--accent) 62%, black);   /* crust text on it: 4.5:1 for every accent */
     --accent-ink: color-mix(in srgb, var(--accent) 60%, black);
+    --green-ink: color-mix(in srgb, var(--ctp-green) 60%, black);
+    --red-ink: color-mix(in srgb, var(--ctp-red) 60%, black);
+    --yellow-ink: color-mix(in srgb, var(--ctp-yellow) 55%, black);
     --seg-thumb: var(--ctp-base);
     --shadow-2: 0 8px 24px rgb(76 79 105 / 0.14);
     --shadow-3: 0 24px 60px rgb(76 79 105 / 0.28);
   }
-  .frappe { --accent-ink: color-mix(in srgb, var(--accent) 50%, var(--ctp-text)); }
+  .frappe { --accent-ink: color-mix(in srgb, var(--accent) 50%, var(--ctp-text)); --red-ink: color-mix(in srgb, var(--ctp-red) 55%, var(--ctp-text)); }
   html {
     background: var(--ctp-mantle);
     color: var(--ctp-text);
@@ -131,7 +137,7 @@
   .btn-plain { @apply text-accent-ink hover:bg-accent/10; }
   .btn-outline { @apply border border-surface2 text-text hover:bg-surface0/60; }
   .btn-danger { @apply bg-red text-crust hover:brightness-110; }
-  .btn-danger-tinted { @apply bg-red/15 text-red hover:bg-red/25; }
+  .btn-danger-tinted { @apply bg-red/15 hover:bg-red/25; color: var(--red-ink); }
   .btn-sm { @apply h-8 px-3.5 text-sm; }
   @media (pointer: coarse) { .btn-sm, .btn-icon { min-height: 44px; } .btn-icon { min-width: 44px; } }   /* 44px hit area on touch */
   .btn-lg { @apply h-14 px-7 text-[17px]; }

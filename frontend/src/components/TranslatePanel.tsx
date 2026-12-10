@@ -4,7 +4,7 @@ import { api, type Doc, type Page, type PageTranslation } from "../api";
 import ContextMenu from "./ContextMenu";
 import ProgressCard from "./ProgressCard";
 import { AsyncButton, PdfLinks, StatusBadge } from "./common";
-import { toast, tone } from "./kit";
+import { toast } from "./kit";
 
 interface Props {
   doc: Doc;
@@ -39,10 +39,10 @@ function qualityNote(s: PageTranslation): string {
 function TranslateBadge({ doc, done, working }: { doc: Doc; done: number; working: boolean }) {
   const total = doc.pages.length;
   if (working || doc.status === "error") return <StatusBadge doc={doc} />;
-  if (done === 0) return <span className="badge badge-outline">Not started</span>;
+  if (done === 0) return <span className="dot-state s-off">Not started</span>;
   const all = done === total;
   return (
-    <span className="badge badge-tint" style={tone(all ? "green" : "yellow")}>
+    <span className={`dot-state ${all ? "s-done" : "s-queued"}`}>
       {all ? (total === 1 ? "Translated" : `All ${total} translated`) : `${done} of ${total} translated`}
     </span>
   );
@@ -127,7 +127,7 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onGoTo, 
             <div className="translate-line">
               <span className="small">
                 <b>Page {index + 1}</b>{" "}
-                <span className={`badge ${thisDone ? "badge-tint" : "badge-outline"}`} style={thisDone ? tone("green") : undefined}>
+                <span className={`dot-state ${thisDone ? "s-done" : "s-off"}`}>
                   {thisDone ? "Translated" : stat && stat.done > 0 ? "Partly translated" : "Not translated"}
                 </span>
               </span>

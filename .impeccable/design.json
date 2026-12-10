@@ -1,53 +1,406 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T00:00:00Z",
+  "generatedAt": "2026-12-10T12:00:00Z",
   "title": "Design System: Local Scan",
   "extensions": {
     "colorMeta": {
-      "accent-lavender": { "role": "primary", "displayName": "Lavender Accent", "canonical": "#b4befe", "latte": "#7287fd", "tonalRamp": ["#2a2c4a", "#454a86", "#6370c2", "#8794ee", "#b4befe", "#c8cffe", "#dde1ff", "#eff1ff"] },
-      "accent-solid": { "role": "primary", "displayName": "Solid Accent", "canonical": "#b4befe", "latte": "color-mix(in srgb, #7287fd 62%, black)", "tonalRamp": ["#2a2c4a", "#454a86", "#6370c2", "#8794ee", "#b4befe", "#c8cffe", "#dde1ff", "#eff1ff"] },
-      "accent-ink": { "role": "primary", "displayName": "Accent Ink", "canonical": "#b4befe", "latte": "color-mix(in srgb, #7287fd 60%, black)", "frappe": "color-mix(in srgb, accent 50%, text)", "tonalRamp": ["#2a2c4a", "#454a86", "#6370c2", "#8794ee", "#b4befe", "#c8cffe", "#dde1ff", "#eff1ff"] },
-      "ground-mantle": { "role": "neutral", "displayName": "Mantle Ground", "canonical": "#181825", "latte": "#e6e9ef", "tonalRamp": ["#11111b", "#181825", "#1e1e2e", "#313244", "#45475a", "#585b70", "#6c7086", "#9399b2"] },
-      "card-base": { "role": "neutral", "displayName": "Base Card", "canonical": "#1e1e2e", "latte": "#eff1f5", "tonalRamp": ["#11111b", "#181825", "#1e1e2e", "#313244", "#45475a", "#585b70", "#6c7086", "#9399b2"] },
-      "control-surface0": { "role": "neutral", "displayName": "Surface Control", "canonical": "#313244", "latte": "#ccd0da", "tonalRamp": ["#11111b", "#181825", "#1e1e2e", "#313244", "#45475a", "#585b70", "#6c7086", "#9399b2"] },
-      "control-surface1": { "role": "neutral", "displayName": "Surface Control Hover", "canonical": "#45475a", "latte": "#bcc0cc", "tonalRamp": ["#11111b", "#181825", "#1e1e2e", "#313244", "#45475a", "#585b70", "#6c7086", "#9399b2"] },
-      "border-surface2": { "role": "neutral", "displayName": "Surface Border", "canonical": "#585b70", "latte": "#acb0be", "tonalRamp": ["#11111b", "#181825", "#1e1e2e", "#313244", "#45475a", "#585b70", "#6c7086", "#9399b2"] },
-      "ink-text": { "role": "neutral", "displayName": "Ink", "canonical": "#cdd6f4", "latte": "#4c4f69", "tonalRamp": ["#6c7086", "#7f849c", "#9399b2", "#a6adc8", "#bac2de", "#cdd6f4", "#dde3f8", "#eef1fc"] },
-      "ink-muted": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#c3cce9", "note": "color-mix(in srgb, subtext0 25%, text); approximate Mocha value", "latte": "color-mix(in srgb, #6c6f85 25%, #4c4f69)", "tonalRamp": ["#6c7086", "#7f849c", "#9399b2", "#a6adc8", "#bac2de", "#c3cce9", "#dde3f8", "#eef1fc"] },
-      "on-accent-crust": { "role": "neutral", "displayName": "Crust", "canonical": "#11111b", "latte": "#dce0e8", "tonalRamp": ["#11111b", "#181825", "#1e1e2e", "#313244", "#45475a", "#585b70", "#6c7086", "#9399b2"] },
-      "state-done-green": { "role": "tertiary", "displayName": "Done Green", "canonical": "#a6e3a1", "latte": "#40a02b", "tonalRamp": ["#1f3a1e", "#315d2f", "#4b8a46", "#75b970", "#a6e3a1", "#bdeab9", "#d3f1d0", "#eaf8e8"] },
-      "state-reading-yellow": { "role": "tertiary", "displayName": "Reading Yellow", "canonical": "#f9e2af", "latte": "#df8e1d", "tonalRamp": ["#3d3317", "#665520", "#a08a32", "#d3b95a", "#f9e2af", "#fbe9c4", "#fdf1d9", "#fef8ec"] },
-      "state-attention-red": { "role": "tertiary", "displayName": "Needs-a-look Red", "canonical": "#f38ba8", "latte": "#d20f39", "tonalRamp": ["#3d1520", "#6a2437", "#a43c58", "#d4688a", "#f38ba8", "#f7a8bd", "#fac5d3", "#fde2e9"] },
-      "state-draft-blue": { "role": "tertiary", "displayName": "Draft Blue", "canonical": "#89b4fa", "latte": "#1e66f5", "tonalRamp": ["#14233d", "#233f6f", "#3a63aa", "#5f8fe0", "#89b4fa", "#a8c8fc", "#c6dcfd", "#e3edfe"] }
+      "accent-lavender": {
+        "role": "primary",
+        "displayName": "Lavender Accent",
+        "canonical": "#b4befe",
+        "latte": "#7287fd",
+        "tonalRamp": [
+          "#2a2c4a",
+          "#454a86",
+          "#6370c2",
+          "#8794ee",
+          "#b4befe",
+          "#c8cffe",
+          "#dde1ff",
+          "#eff1ff"
+        ]
+      },
+      "accent-solid": {
+        "role": "primary",
+        "displayName": "Solid Accent",
+        "canonical": "#b4befe",
+        "latte": "color-mix(in srgb, #7287fd 62%, black)",
+        "tonalRamp": [
+          "#2a2c4a",
+          "#454a86",
+          "#6370c2",
+          "#8794ee",
+          "#b4befe",
+          "#c8cffe",
+          "#dde1ff",
+          "#eff1ff"
+        ]
+      },
+      "accent-ink": {
+        "role": "primary",
+        "displayName": "Accent Ink",
+        "canonical": "#b4befe",
+        "latte": "color-mix(in srgb, #7287fd 60%, black)",
+        "frappe": "color-mix(in srgb, accent 50%, text)",
+        "tonalRamp": [
+          "#2a2c4a",
+          "#454a86",
+          "#6370c2",
+          "#8794ee",
+          "#b4befe",
+          "#c8cffe",
+          "#dde1ff",
+          "#eff1ff"
+        ]
+      },
+      "ground-mantle": {
+        "role": "neutral",
+        "displayName": "Mantle Ground",
+        "canonical": "#181825",
+        "latte": "#e6e9ef",
+        "tonalRamp": [
+          "#11111b",
+          "#181825",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#585b70",
+          "#6c7086",
+          "#9399b2"
+        ]
+      },
+      "card-base": {
+        "role": "neutral",
+        "displayName": "Base Card",
+        "canonical": "#1e1e2e",
+        "latte": "#eff1f5",
+        "tonalRamp": [
+          "#11111b",
+          "#181825",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#585b70",
+          "#6c7086",
+          "#9399b2"
+        ]
+      },
+      "control-surface0": {
+        "role": "neutral",
+        "displayName": "Surface Control",
+        "canonical": "#313244",
+        "latte": "#ccd0da",
+        "tonalRamp": [
+          "#11111b",
+          "#181825",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#585b70",
+          "#6c7086",
+          "#9399b2"
+        ]
+      },
+      "control-surface1": {
+        "role": "neutral",
+        "displayName": "Surface Control Hover",
+        "canonical": "#45475a",
+        "latte": "#bcc0cc",
+        "tonalRamp": [
+          "#11111b",
+          "#181825",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#585b70",
+          "#6c7086",
+          "#9399b2"
+        ]
+      },
+      "border-surface2": {
+        "role": "neutral",
+        "displayName": "Surface Border",
+        "canonical": "#585b70",
+        "latte": "#acb0be",
+        "tonalRamp": [
+          "#11111b",
+          "#181825",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#585b70",
+          "#6c7086",
+          "#9399b2"
+        ]
+      },
+      "ink-text": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#cdd6f4",
+        "latte": "#4c4f69",
+        "tonalRamp": [
+          "#6c7086",
+          "#7f849c",
+          "#9399b2",
+          "#a6adc8",
+          "#bac2de",
+          "#cdd6f4",
+          "#dde3f8",
+          "#eef1fc"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#c3cce9",
+        "note": "color-mix(in srgb, subtext0 25%, text); approximate Mocha value",
+        "latte": "color-mix(in srgb, #6c6f85 25%, #4c4f69)",
+        "tonalRamp": [
+          "#6c7086",
+          "#7f849c",
+          "#9399b2",
+          "#a6adc8",
+          "#bac2de",
+          "#c3cce9",
+          "#dde3f8",
+          "#eef1fc"
+        ]
+      },
+      "on-accent-crust": {
+        "role": "neutral",
+        "displayName": "Crust",
+        "canonical": "#11111b",
+        "latte": "#dce0e8",
+        "tonalRamp": [
+          "#11111b",
+          "#181825",
+          "#1e1e2e",
+          "#313244",
+          "#45475a",
+          "#585b70",
+          "#6c7086",
+          "#9399b2"
+        ]
+      },
+      "state-done-green": {
+        "role": "tertiary",
+        "displayName": "Done Green",
+        "canonical": "#a6e3a1",
+        "latte": "#40a02b",
+        "tonalRamp": [
+          "#1f3a1e",
+          "#315d2f",
+          "#4b8a46",
+          "#75b970",
+          "#a6e3a1",
+          "#bdeab9",
+          "#d3f1d0",
+          "#eaf8e8"
+        ]
+      },
+      "state-reading-yellow": {
+        "role": "tertiary",
+        "displayName": "Reading Yellow",
+        "canonical": "#f9e2af",
+        "latte": "#df8e1d",
+        "tonalRamp": [
+          "#3d3317",
+          "#665520",
+          "#a08a32",
+          "#d3b95a",
+          "#f9e2af",
+          "#fbe9c4",
+          "#fdf1d9",
+          "#fef8ec"
+        ]
+      },
+      "state-attention-red": {
+        "role": "tertiary",
+        "displayName": "Needs-a-look Red",
+        "canonical": "#f38ba8",
+        "latte": "#d20f39",
+        "tonalRamp": [
+          "#3d1520",
+          "#6a2437",
+          "#a43c58",
+          "#d4688a",
+          "#f38ba8",
+          "#f7a8bd",
+          "#fac5d3",
+          "#fde2e9"
+        ]
+      },
+      "state-draft-blue": {
+        "role": "tertiary",
+        "displayName": "Draft Blue",
+        "canonical": "#89b4fa",
+        "latte": "#1e66f5",
+        "tonalRamp": [
+          "#14233d",
+          "#233f6f",
+          "#3a63aa",
+          "#5f8fe0",
+          "#89b4fa",
+          "#a8c8fc",
+          "#c6dcfd",
+          "#e3edfe"
+        ]
+      },
+      "green-ink": {
+        "role": "tertiary",
+        "displayName": "Green Ink",
+        "canonical": "#a6e3a1",
+        "latte": "color-mix(in srgb, #40a02b 60%, black)",
+        "tonalRamp": [
+          "#1f3a1e",
+          "#315d2f",
+          "#4b8a46",
+          "#75b970",
+          "#a6e3a1",
+          "#bdeab9",
+          "#d3f1d0",
+          "#eaf8e8"
+        ]
+      },
+      "red-ink": {
+        "role": "tertiary",
+        "displayName": "Red Ink",
+        "canonical": "#f38ba8",
+        "latte": "color-mix(in srgb, #d20f39 60%, black)",
+        "frappe": "color-mix(in srgb, red 55%, text)",
+        "tonalRamp": [
+          "#3d1520",
+          "#6a2437",
+          "#a43c58",
+          "#d4688a",
+          "#f38ba8",
+          "#f7a8bd",
+          "#fac5d3",
+          "#fde2e9"
+        ]
+      },
+      "yellow-ink": {
+        "role": "tertiary",
+        "displayName": "Yellow Ink",
+        "canonical": "#f9e2af",
+        "latte": "color-mix(in srgb, #df8e1d 55%, black)",
+        "tonalRamp": [
+          "#3d3317",
+          "#665520",
+          "#a08a32",
+          "#d3b95a",
+          "#f9e2af",
+          "#fbe9c4",
+          "#fdf1d9",
+          "#fef8ec"
+        ]
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The Scan a letter button label only." },
-      "headline": { "displayName": "Headline", "purpose": "App name and view title." },
-      "title": { "displayName": "Title", "purpose": "Document names and compartment names." },
-      "body": { "displayName": "Body", "purpose": "Running text and search snippets; 17px scaled by the user text-size multiplier --ts." },
-      "label": { "displayName": "Label", "purpose": "Section headings Recent scans and Your case; muted, sentence case." },
-      "caption": { "displayName": "Caption", "purpose": "Status words beside the dot." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "The Scan a letter button label only."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "App name and view title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Document names and compartment names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and search snippets; 17px scaled by the user text-size multiplier --ts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Section headings (Recent scans, Your case, sidebar groups, Organize, Translate, Compare captions); muted, sentence case."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Status words beside the dot."
+      }
     },
     "shadows": [
-      { "name": "shadow-1", "value": "0 1px 2px rgb(0 0 0 / 0.14)", "purpose": "Hairline under recent-scan thumbnails." },
-      { "name": "shadow-2", "value": "0 8px 24px rgb(0 0 0 / 0.18)", "purpose": "Raised cards and menus (Latte: rgb(76 79 105 / 0.14))." },
-      { "name": "shadow-3", "value": "0 24px 60px rgb(0 0 0 / 0.35)", "purpose": "Modals and sheets (Latte: rgb(76 79 105 / 0.28))." }
+      {
+        "name": "shadow-1",
+        "value": "0 1px 2px rgb(0 0 0 / 0.14)",
+        "purpose": "Hairline under recent-scan thumbnails."
+      },
+      {
+        "name": "shadow-2",
+        "value": "0 8px 24px rgb(0 0 0 / 0.18)",
+        "purpose": "Raised cards and menus (Latte: rgb(76 79 105 / 0.14))."
+      },
+      {
+        "name": "shadow-3",
+        "value": "0 24px 60px rgb(0 0 0 / 0.35)",
+        "purpose": "Modals and sheets (Latte: rgb(76 79 105 / 0.28))."
+      }
     ],
     "motion": [
-      { "name": "ease", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Exponential ease-out for every transition." },
-      { "name": "press", "value": "scale(0.97)", "purpose": "Button and tappable-card active state." },
-      { "name": "thumb-lift", "value": "translateY(-3px) over 0.2s", "purpose": "Recent thumbnail hover; transform only." },
-      { "name": "state-change", "value": "0.15s", "purpose": "Button background, filter, opacity and transform." }
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Exponential ease-out for every transition; no overshoot or bounce."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97)",
+        "purpose": "Button and tappable-card active state."
+      },
+      {
+        "name": "thumb-lift",
+        "value": "translateY(-3px) over 0.2s",
+        "purpose": "Recent thumbnail hover; transform only."
+      },
+      {
+        "name": "state-change",
+        "value": "0.15s",
+        "purpose": "Button background, filter, opacity and transform."
+      }
     ],
     "breakpoints": [
-      { "name": "drawer", "value": "800px", "note": "sidebar becomes a drawer" },
-      { "name": "compact-bar", "value": "600px", "note": "Chat and Settings labels hidden" },
-      { "name": "phone", "value": "560px", "note": "search on its own row, actions first, smaller recent items" },
-      { "name": "tabs", "value": "1000px", "note": "document screen only: panels become tabs" }
+      {
+        "name": "drawer",
+        "value": "800px",
+        "note": "sidebar becomes a drawer"
+      },
+      {
+        "name": "tabs",
+        "value": "1000px",
+        "note": "document screen: panels become tabs; PDF box sticky at panel bottom"
+      },
+      {
+        "name": "compact-bar",
+        "value": "600px",
+        "note": "bar labels hidden; document engine pills move into the Document tab"
+      },
+      {
+        "name": "phone",
+        "value": "560px",
+        "note": "search on its own row, actions first, smaller recent items"
+      },
+      {
+        "name": "view-switch",
+        "value": "480px",
+        "note": "document view switch shows only the chosen view's name"
+      },
+      {
+        "name": "touch",
+        "value": "pointer: coarse",
+        "note": "44px hit area for small and icon buttons"
+      }
     ],
     "flavors": {
       "default": "auto (Mocha when the system is dark, Latte otherwise)",
-      "available": ["latte", "frappe", "macchiato", "mocha"],
+      "available": [
+        "latte",
+        "frappe",
+        "macchiato",
+        "mocha"
+      ],
       "accentDefault": "lavender"
     }
   },
@@ -99,24 +452,53 @@
       "description": "Small colored dot plus word; never color alone.",
       "html": "<span class=\"ds-dot\">Needs a look</span>",
       "css": ".ds-dot { display: inline-flex; align-items: center; gap: 6px; font: 700 0.75rem ui-sans-serif, system-ui, 'Segoe UI', sans-serif; color: var(--muted, #c3cce9); } .ds-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ctp-red, #f38ba8); }"
+    },
+    {
+      "name": "Service row",
+      "kind": "custom",
+      "refersTo": "app-bar",
+      "description": "Flat Settings service row: name, dot-plus-word state, actions; divided by a hairline, never a nested card.",
+      "html": "<div class=\"ds-service\"><div class=\"ds-service-head\"><b>Ollama</b><span class=\"ds-state\">Running</span></div></div>",
+      "css": ".ds-service { padding: 14px 0; border-top: 1px solid var(--ctp-surface0, #313244); font-family: ui-sans-serif, system-ui, 'Segoe UI', sans-serif; color: var(--ctp-text, #cdd6f4); } .ds-service-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-state { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; color: var(--green-ink, #a6e3a1); } .ds-state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ctp-green, #a6e3a1); }"
     }
   ],
   "narrative": {
     "northStar": "The Aktentasche",
-    "overview": "Local Scan's Library is a case you open to find your latest letters and one very large Scan button. Capture comes first. The compartments (folders, saved chats, trash) sit one step below, and the full document grid follows. It stays calm, soft and large-radiused, with bold humanist system type and a single lavender action on the page. The palette is Catppuccin only; the cuppa-ui kit remains the plumbing. Only the Library has been rebuilt in this world; the document, chat and settings screens still carry the older look.",
+    "overview": "Local Scan is a case you open to find your latest letters and one very large Scan button. Capture comes first. The compartments (folders, saved chats, trash) sit one step below, and the full document grid follows. It stays calm, soft and large-radiused, with bold humanist system type and a single lavender action on the page. The palette is Catppuccin only; the cuppa-ui kit remains the plumbing. The world covers all four screens: Library, document, chat and Settings.",
     "keyCharacteristics": [
       "Layers go mantle (page), base (cards, app bar, sidebar), surface0 (controls and thumbnails). Depth comes from tone, not shadow.",
       "One filled lavender button per screen region. State colors appear as small dots with text, never as fills.",
       "Large soft corners (12 / 20 / 28px) with one deliberate exception, the 4px tab corner on compartments.",
-      "Tabular figures for counts. Sentence-case labels.",
-      "Real page thumbnails, not icons, stand for documents."
+      "Tabular figures for counts. Sentence-case labels everywhere; no uppercase kickers.",
+      "Real page thumbnails, not icons, stand for documents.",
+      "Status is a dot plus a word on every screen, including service rows and the document page."
     ],
     "rules": [
-      { "name": "The Catppuccin-Only Rule", "body": "Every color is a --ctp-* variable or a mix of them. Never raw hex in components.", "section": "colors" },
-      { "name": "The One Action Rule", "body": "Lavender (the accent) fills one control per region (Scan a letter on the Library home, New scan inside a folder). Everything else beside it is surface0.", "section": "colors" },
-      { "name": "The Dot Plus Word Rule", "body": "Status is a small colored dot with a text label, never color alone and never a full-color pill.", "section": "colors" },
-      { "name": "The Tabular Count Rule", "body": "Any count uses font-variant-numeric: tabular-nums and sits at the trailing edge of its row in muted ink.", "section": "typography" },
-      { "name": "The Flat-Until-Lifted Rule", "body": "Compartments, buttons and tiles have no shadow at rest. Only thumbnails carry the hairline shadow, and a hover lifts them 3px (transform only).", "section": "elevation" }
+      {
+        "name": "The Catppuccin-Only Rule",
+        "body": "Every color is a --ctp-* variable or a mix of them. Never raw hex in components.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Action Rule",
+        "body": "Lavender (the accent) fills one control per region (Scan a letter on the Library home, New scan inside a folder). Everything else beside it is surface0.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dot Plus Word Rule",
+        "body": "Status is a small colored dot with a text label, never color alone and never a tinted or full-color pill. This holds on the Library, the document page and Settings service rows.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Count Rule",
+        "body": "Any count uses font-variant-numeric: tabular-nums and sits at the trailing edge of its row in muted ink.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-Until-Lifted Rule",
+        "body": "Compartments, buttons and tiles have no shadow at rest. Only thumbnails carry the hairline shadow, and a hover lifts them 3px (transform only).",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do use only --ctp-* variables and the kit tokens (--accent, --accent-solid, --accent-ink, --muted, --r-ctl|card|sheet, --ease). The kit's kit.css and palette.css are copies and are not edited. Put local styles in app.css.",
@@ -124,14 +506,18 @@
       "Do use --muted for all secondary text.",
       "Do show a document as its first-page thumbnail wherever one exists.",
       "Do animate only transform and opacity with the kit's durations and var(--ease), and honor reduced motion.",
-      "Do keep the 44px touch target on phones and keep the search field in the content header on desktop."
+      "Do keep the 44px touch target under pointer: coarse and keep the search field in the content header on desktop.",
+      "Do use --green-ink, --red-ink and --yellow-ink when a semantic color is text, and the plain --ctp-* color for dots.",
+      "Do give back links and bar buttons a text label with the icon, hiding the label only below 600px.",
+      "Do put the accent picker behind a disclosure and show the accent name in its summary."
     ],
     "donts": [
       "Don't add a second filled accent button beside Scan a letter.",
       "Don't convey status by color alone; keep the word beside the dot.",
       "Don't add a second theme switcher. Flavor, accent and radius go through the kit's theme.js hooks.",
       "Don't use hard offset shadows, uppercase eyebrows above sections or glyph icons. Icons are Lucide.",
-      "Don't assume the other screens (document, chat, settings) match this file yet. They still use the earlier look."
+      "Don't nest cards inside cards (service rows are flat rows) or use tinted status pills.",
+      "Don't use a bounce or overshoot curve; --ease is the only curve."
     ]
   }
 }

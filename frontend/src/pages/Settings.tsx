@@ -34,8 +34,8 @@ export default function SettingsPage() {
   return (
     <div className="screen">
       <header className="app-bar">
-        <a className="btn btn-icon btn-plain" href="#/" aria-label="Back" title="Back">
-          <ChevronLeft />
+        <a className="btn btn-plain" href="#/" aria-label="Back" title="Back">
+          <ChevronLeft /> <span className="bar-label">Library</span>
         </a>
         <div className="bar-title">Settings</div>
         {saved && (
@@ -144,13 +144,13 @@ export default function SettingsPage() {
                     <input className="field" defaultValue={s.paddle_url} onBlur={(e) => e.target.value !== s.paddle_url && save({ paddle_url: e.target.value })} />
                   </label>
                   <p className="muted small">
-                    PaddleOCR runs on the GPU in its own process. Start it under Services below. The request format is set
+                    PaddleOCR runs on the GPU in its own process. Start it under Services above. The request format is set
                     in <code>config.toml</code> (<code>ocr.paddle_http.request</code>).
                   </p>
                 </>
               )}
               {s.ocr === "rapid" && (
-                <p className="muted small">PaddleOCR's models run inside the app on the GPU through DirectML (no CUDA), or on the CPU if no GPU is usable. Start it under Services below.</p>
+                <p className="muted small">PaddleOCR's models run inside the app on the GPU through DirectML (no CUDA), or on the CPU if no GPU is usable. Start it under Services above.</p>
               )}
             </section>
           </>

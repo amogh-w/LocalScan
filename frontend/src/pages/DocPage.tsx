@@ -419,7 +419,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         title={<DocTitle doc={doc} onChange={setDoc} onError={setError} />}
         right={
           <>
-            <EnginePills />
+            <span className="pills-bar"><EnginePills /></span>
             <button className="btn btn-icon btn-plain" aria-haspopup="menu" aria-label="More document actions" title="More"
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
@@ -512,10 +512,10 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           {page ? (
             <>
               <Seg label="View" value={mode} onChange={setMode} options={[
-                { id: "crop", label: <><Crop /> Crop</>, title: "Crop (1)" },
-                { id: "preview", label: <><Eye /> Preview</>, title: "Preview (2)" },
-                { id: "translated", label: <><Languages /> Translated</>, title: "Translated (3)" },
-                { id: "compare", label: <><Columns2 /> Compare</>, title: "Original and translation side by side (4)" },
+                { id: "crop", label: <><Crop /> <span className="seg-text">Crop</span></>, title: "Crop (1)" },
+                { id: "preview", label: <><Eye /> <span className="seg-text">Preview</span></>, title: "Preview (2)" },
+                { id: "translated", label: <><Languages /> <span className="seg-text">Translated</span></>, title: "Translated (3)" },
+                { id: "compare", label: <><Columns2 /> <span className="seg-text">Compare</span></>, title: "Original and translation side by side (4)" },
               ]} />
               <div className="stage">
                 {mode === "crop" ? (
@@ -626,6 +626,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         {/* Options: color, crop, other actions, then translate/export */}
         <aside className="panel options-panel">
           <div className="options-panel-grid">
+          <div className="pills-inline"><EnginePills /></div>
           <Organize doc={doc} onChange={setDoc} onError={setError} />
           {doc.pages.length > 0 && (
             <TranslatePanel doc={doc} page={page} index={index} tstat={tstat} busy={!!busy} onGoTo={goTo}
@@ -707,8 +708,8 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
 function Header({ title, right }: { title: React.ReactNode; right?: React.ReactNode }) {
   return (
     <header className="app-bar">
-      <a className="btn btn-icon btn-plain" href="#/" aria-label="Back" title="Back">
-        <ChevronLeft />
+      <a className="btn btn-plain" href="#/" aria-label="Back" title="Back">
+        <ChevronLeft /> <span className="bar-label">Library</span>
       </a>
       <div className="bar-title">{title}</div>
       {right}

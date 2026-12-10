@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, CircleCheck, CircleX, Play, RefreshCw, ScrollText, Square } from "lucide-react";
 import { api, type Health, type ServiceInfo } from "../api";
 import { AsyncButton } from "./common";
-import { ask, tone } from "./kit";
+import { ask } from "./kit";
 
 type Check = { ok: boolean; detail: string };
 
@@ -92,17 +92,16 @@ export default function Services({ onError }: { onError: (message: string | null
     <section className="card stack">
       <h2 className="with-icon"><Activity /> Services</h2>
       <p className="muted small">
-        Nothing here starts by itself. Start what you need: translating needs Ollama, and reading pages needs the OCR engine chosen above.
+        Nothing here starts by itself. Start what you need: translating needs Ollama, and reading pages needs the OCR engine chosen below.
       </p>
       {list === null ? [0, 1, 2].map((i) => <div key={i} className="skel service-skel" aria-hidden="true" />) : list.map((s) => {
         const c = checkOf(s.id, health);
-        const color = STATE[s.state].color;
         return (
           <div key={s.id} className="service">
             <div className="service-head">
               <strong>{s.name}</strong>
-              <span className={`badge ${color ? "badge-tint" : "badge-outline"}`} style={color ? tone(color) : undefined}>
-                {s.state === "starting" && <RefreshCw className="spin" />}{STATE[s.state].label}
+              <span className={`dot-state s-${s.state === "running" ? "done" : s.state === "starting" ? "queued" : "off"}`}>
+                {STATE[s.state].label}
               </span>
             </div>
             {s.detail && <p className="muted small">{s.detail}</p>}
@@ -135,7 +134,7 @@ export default function Services({ onError }: { onError: (message: string | null
       })}
       {list !== null && <button className="btn btn-gray btn-sm self-start" onClick={check} disabled={checking}>
         <RefreshCw className={checking ? "spin" : undefined} />
-        {checking ? "Checking…" : "Check again"}
+        Check again
       </button>}
     </section>
   );

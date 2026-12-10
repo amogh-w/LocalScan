@@ -17,6 +17,9 @@ colors:
   state-reading-yellow: "#f9e2af"
   state-attention-red: "#f38ba8"
   state-draft-blue: "#89b4fa"
+  green-ink: "#a6e3a1"
+  red-ink: "#f38ba8"
+  yellow-ink: "#f9e2af"
   compartment-peach: "#fab387"
   compartment-teal: "#94e2d5"
   compartment-blue: "#89b4fa"
@@ -108,17 +111,18 @@ components:
 
 **Creative North Star: "The Aktentasche"** (the briefcase)
 
-Local Scan's Library is a case you open to find your latest letters and one very large Scan button. Capture comes first. The compartments (folders, saved chats, trash) sit one step below, and the full document grid follows. It should not read as a timetable, a settings page or a dashboard. It stays calm, soft and large-radiused, with bold humanist system type and a single lavender action on the page.
+Local Scan is a case you open to find your latest letters and one very large Scan button. Capture comes first. The compartments (folders, saved chats, trash) sit one step below, and the full document grid follows. It should not read as a timetable, a settings page or a dashboard. It stays calm, soft and large-radiused, with bold humanist system type and a single lavender action on the page.
 
 The palette is Catppuccin only (a user steer, not a default). The cuppa-ui kit remains the plumbing: its theme hooks (`ui-flavor`, `ui-accent`, `ui-radius`), `ui.js` and its token layer. This file records the Catppuccin look that sits on top. Hex values in the frontmatter are Mocha with the default lavender accent. Latte, Frappe and Macchiato come from the same `--ctp-*` variables; the sidecar lists the Latte counterparts.
 
-Only the Library (`#/`, its sidebar and search) has been rebuilt in this world. The document, chat and settings screens still carry the older look and are not yet redone. Treat the Library as the pattern for them, not as a description of them.
+The world now covers all four screens: the Library (`#/`, its sidebar and search), the document page, chat and Settings. They share the same layers, the dot-plus-word status, sentence-case labels, text-labelled navigation and the one-filled-action rule. The Library home is the fullest expression (case, compartments, paper stacks); the other screens use the same parts in plainer arrangements.
 
 **Key Characteristics:**
 - Layers go mantle (page), base (cards, app bar, sidebar), surface0 (controls and thumbnails). Depth comes from tone, not shadow.
 - One filled lavender button per screen region. State colors (green, yellow, red, blue) appear as small dots with text, never as fills.
 - Large soft corners (12 / 20 / 28px) with one deliberate exception, the 4px tab corner on compartments.
-- Tabular figures for counts. Sentence-case labels.
+- Tabular figures for counts. Sentence-case labels everywhere; no uppercase kickers.
+- Status is a dot plus a word on every screen, including service rows and the document page.
 - Real page thumbnails, not icons, stand for documents.
 
 ## Colors
@@ -126,9 +130,10 @@ Only the Library (`#/`, its sidebar and search) has been rebuilt in this world. 
 Catppuccin on three tonal layers, with the lavender accent doing one job.
 
 ### Primary
-- **Lavender Accent** (`accent-lavender`): the user-switchable accent (default lavender, any of the 12 Catppuccin accents via `ui-accent`). Used for focus rings, selected borders, hover borders on compartments and search-match highlight at 35% mix.
+- **Lavender Accent** (`accent-lavender`): the user-switchable accent (default lavender, any of the 12 Catppuccin accents via `ui-accent`; in Settings > Appearance the accent picker sits behind a disclosure that shows the current accent name). Used for focus rings, selected borders, hover borders on compartments and search-match highlight at 35% mix.
 - **Solid Accent** (`accent-solid`): the accent as a fill under crust text. Equal to the accent in Macchiato and Mocha. In Latte it is the accent mixed 62% with black, so that crust text on it reaches 4.5:1 for every accent. Used only by filled buttons, solid badges and pressed chips.
-- **Accent Ink** (`accent-ink`): the accent as text (plain and tinted buttons, tile-title hover, accent name). Equal to the accent in Mocha and Macchiato, 60% mixed with black in Latte, 50% mixed with text in Frappe. These two tokens are new and exist to fix WCAG AA failures.
+- **Accent Ink** (`accent-ink`): the accent as text (plain and tinted buttons, tile-title hover, accent name). Equal to the accent in Mocha and Macchiato, 60% mixed with black in Latte, 50% mixed with text in Frappe. These tokens exist to fix WCAG AA failures.
+- **Semantic inks** (`green-ink`, `red-ink`, `yellow-ink`): green, red and yellow as text (service "running" text, warning chips, page squares marked read or hard to read). Equal to the Catppuccin color in Mocha and Macchiato; in Latte each is mixed 55 to 60% with black; in Frappe red is mixed 55% with text and green stays plain (the kit's per-flavor values). Dots and fills use the plain `--ctp-*` color; text uses the ink.
 
 ### Neutral
 - **Mantle Ground** (`ground-mantle`): the page behind everything.
@@ -139,7 +144,7 @@ Catppuccin on three tonal layers, with the lavender accent doing one job.
 - **Crust** (`on-accent-crust`): text on solid accent, red and other filled buttons.
 
 ### State and compartment colors
-- **Done Green**, **Reading Yellow**, **Needs-a-look Red**, **Draft Blue**: the 8px status dot before "Translated", "In progress", "Needs a look" and "Ready to translate". The dot is always paired with a text word.
+- **Done Green**, **Reading Yellow**, **Needs-a-look Red**, **Draft Blue** (plus overlay grey for off and yellow for queued): the 8px status dot before "Translated", "In progress", "Needs a look", "Ready to translate", and on the document page and service rows ("Running", "Stopped"). The dot is always paired with a text word.
 - **Compartment colors** (peach, teal, blue, green in turn for the first four top-level folders; mauve for Saved chats; overlay1 grey for Trash): each sets `--c` on a compartment, which gives it a 12% fill, a 45% border and a colored icon.
 
 ### Named Rules
@@ -147,7 +152,7 @@ Catppuccin on three tonal layers, with the lavender accent doing one job.
 
 **The One Action Rule.** Lavender (the accent) fills one control per region (Scan a letter on the Library home, New scan inside a folder). Everything else beside it is surface0.
 
-**The Dot Plus Word Rule.** Status is a small colored dot with a text label, never color alone and never a full-color pill.
+**The Dot Plus Word Rule.** Status is a small colored dot with a text label, never color alone and never a tinted or full-color pill. This holds on the Library, the document page (header engine status, translate status) and Settings service rows.
 
 ## Typography
 
@@ -160,7 +165,7 @@ Catppuccin on three tonal layers, with the lavender accent doing one job.
 - **Headline** (700, 1.375rem, tracking -0.015em): app name in the bar and the view title (`h1`, `.lib-title`).
 - **Title** (600, 0.875 to 1rem, 1.25): document names on recent items (2-line clamp) and tiles, compartment names.
 - **Body** (400, 17px, 1.375): running text. Search snippets are 0.9em at 1.45.
-- **Label** (700, 0.9375rem, muted): section headings "Recent scans" and "Your case". Sentence case, no uppercase, no letter-spacing.
+- **Label** (700, 0.9375rem, muted): section headings "Recent scans" and "Your case", the sidebar groups, the Organize and Translate headings on the document page, and the Compare captions (0.8125rem). Sentence case, no uppercase, no letter-spacing.
 - **Caption** (700, 0.75rem): status words beside the dot.
 
 ### Named Rules
@@ -170,11 +175,15 @@ Catppuccin on three tonal layers, with the lavender accent doing one job.
 
 The Library is a two-column grid: a 260px sidebar (folder tree, tags, phone QR) in a base-colored card, and a main column that scrolls on its own. The screen is capped at 1440px (`--page-max`); other screens cap at 860px. Gaps are 16px for the page, 12px between main-column blocks, 10px between the home actions, 14px between recent items and 20px by 10px in the compartment grid.
 
+The document page is three panels (Pages, Page, Document) side by side from 1000px; below that they become tabs under a bottom bar. Chat and Settings are single columns capped at 860px under an app bar with a text-labelled back link.
+
 The home view (`All documents`, not searching) reads top to bottom: a content header (view title with count, then the search field, right-aligned, up to 26rem), the action row, "Recent scans", "Your case", then the document grid (`repeat(auto-fill, minmax(280px, 1fr))`, 12px gap). Adaptation from the direction contract: the search field sits in the content header, not the top bar, because it shares that row with the view title and its count and scopes to the open folder or tag.
 
-On desktop the search field lives in the content header beside the view title, not in the top bar. This adapts the direction contract, which put it in the top bar. The top bar carries only the menu button (below 800px), the name, Chat and Settings. Search stays scoped to the open view.
+On desktop the search field lives in the content header beside the view title, not in the top bar. This adapts the direction contract, which put it in the top bar. The top bar carries only the menu button (below 800px), the name, and Chat and Settings as icon plus text label. Search stays scoped to the open view.
 
-Responsive behavior: below 800px the sidebar becomes a drawer opened from the top-bar menu button. Below 600px the Chat and Settings labels drop to icons. Below 560px the search field takes its own full-width row, the action row moves above the header, and recent items shrink to 150px by 200px thumbnails. On touch, small buttons and icon buttons grow to a 44px hit area.
+Responsive behavior: below 800px the sidebar becomes a drawer opened from the top-bar menu button. Below 600px every bar label (Chat, Settings, and the Library or Back link on other screens) drops to its icon. Below 560px the search field takes its own full-width row, the action row moves above the header, and recent items shrink to 150px by 200px thumbnails. Under `pointer: coarse`, small buttons and icon buttons grow to a 44px hit area.
+
+Document phone layout: below 1000px the panels are tabs. Below 600px the header engine pills hide and reappear, with names and states shown, at the top of the Document tab. Up to 1000px the PDF buttons box is sticky at the bottom of its panel on the base color so the PDFs stay in reach. Below 480px the Page panel's view switch (Crop, Preview, Translated, Compare) keeps all icons but shows only the chosen view's name.
 
 ## Elevation & Depth
 
@@ -194,7 +203,7 @@ The signature is the **case tab**: a compartment has a 4px top-left corner and 1
 ### Buttons
 - **Scan a letter** (`button-scan`): the one filled lavender action. 6.5rem high, 1.5rem 700 label above a 2rem camera icon, flexes widest (3 parts of the row, minimum 18rem).
 - **Secondary** (`button-secondary`): Import PDF and Ask your documents. 3.25rem high, surface0, 700 label, flex 1 with a 10rem minimum.
-- **Hover:** filled gets `brightness(1.1)`, gray goes surface0 to surface1. Press scales to 0.97. Transitions are transform, background, filter and opacity at 0.15s on `--ease` (`cubic-bezier(0.16, 1, 0.3, 1)`).
+- **Hover:** filled gets `brightness(1.1)`, gray goes surface0 to surface1. Press scales to 0.97. Transitions are transform, background, filter and opacity at 0.15s on `--ease` (`cubic-bezier(0.16, 1, 0.3, 1)`), an exponential ease-out with no overshoot or bounce; the kit's legacy `ease-spring` utility name resolves to the same curve. Reduced motion collapses durations to near zero.
 - **Tinted, plain, danger-tinted:** kit variants. Tinted uses the accent at 15% under accent ink. Danger-tinted uses red at 15%.
 
 ### Recent scans
@@ -207,7 +216,18 @@ A 3.5rem row: colored icon, name, and a right-aligned tabular count. Fill is 12%
 The kit `field` (surface0, 12px) with a leading search icon at 1rem in muted ink and a trailing clear button. Focus shows the accent border and a 2px accent ring at 60%. Search results are surface0 rows at card radius; matched words are marked with the accent at 35%.
 
 ### Navigation
-The app bar is base-colored, sticky, with a bottom 1px surface0 rule, the name at headline weight, and plain-style Chat and Settings buttons. The sidebar uses the kit `side-item`. Selection and drag use accent borders.
+The app bar is base-colored, sticky, with a bottom 1px surface0 rule, the name at headline weight, and plain-style buttons with an icon and a text label: Chat and Settings on the Library, "Library" or "Back" with a chevron on the document, chat and Settings screens. The sidebar uses the kit `side-item`, with sentence-case group labels. Selection and drag use accent borders.
+
+### Service rows (Settings > Services)
+Flat rows divided by a 1px surface0 rule, not nested cards: icon and name, a dot-plus-word state (the word in green ink when running), then Start, Stop and log actions. Logs sit in a crust-colored monospace block at control radius. Loading uses a skeleton of the row height.
+
+### Document page parts
+- **Status:** the header engine pills and the translate status show a dot and a word (engine pill: 8px dot, name, state, a Start link in accent ink). Page squares in Translate use a 25% tint of green or yellow with the matching ink and a key beside them.
+- **Organize and Translate:** sentence-case headings; one filled button in Translate; PDF buttons (Original, Translated, Side by side) always shown, disabled until done.
+- **Compare:** two figures with a muted 0.8125rem 700 caption each.
+
+### Chat empty state
+Choosing documents is by picture: the recent-scan items (paper-stack thumbnails, 132px by 168px, centered and wrapping) sit under a 1.375rem 700 title and a large accent icon. Selected documents become chips above the input.
 
 ### Document tiles
 Cards with a 2px border (accent when selected), a 190px page thumbnail on mantle, a 2-line title, muted meta, and a footer of PDF buttons or one next step. Select boxes appear on hover.
@@ -220,11 +240,15 @@ Cards with a 2px border (accent when selected), a 190px page thumbnail on mantle
 - **Do** use `--muted` for all secondary text.
 - **Do** show a document as its first-page thumbnail wherever one exists.
 - **Do** animate only transform and opacity with the kit's durations and `var(--ease)`, and honor reduced motion.
-- **Do** keep the 44px touch target on phones and keep the search field in the content header on desktop.
+- **Do** keep the 44px touch target under `pointer: coarse` and keep the search field in the content header on desktop.
+- **Do** use `--green-ink`, `--red-ink` and `--yellow-ink` when a semantic color is text, and the plain `--ctp-*` color for dots.
+- **Do** give back links and bar buttons a text label with the icon, hiding the label only below 600px.
+- **Do** put the accent picker behind a disclosure and show the accent name in its summary.
 
 ### Don't:
 - **Don't** add a second filled accent button beside Scan a letter.
 - **Don't** convey status by color alone; keep the word beside the dot.
 - **Don't** add a second theme switcher. Flavor, accent and radius go through the kit's `theme.js` hooks.
 - **Don't** use hard offset shadows, uppercase eyebrows above sections or glyph icons. Icons are Lucide.
-- **Don't** assume the other screens (document, chat, settings) match this file yet. They still use the earlier look.
+- **Don't** nest cards inside cards (service rows are flat rows) or use tinted status pills.
+- **Don't** use a bounce or overshoot curve; `--ease` is the only curve.
