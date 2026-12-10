@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Camera, ChevronLeft, ChevronRight, Columns2, Copy, Ellipsis, Crop, Eye, FileUp, Keyboard, MessageSquare,
-  Images, Languages, LayoutGrid, ListOrdered, LoaderCircle, 
-  Check, FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, SlidersHorizontal, Split, Trash2, TriangleAlert, Undo2, X, type LucideIcon,
+  Camera, ChevronLeft, ChevronRight, Copy, Ellipsis, Crop, FileUp, Keyboard, MessageSquare,
+  Images, Languages, LayoutGrid, ListOrdered, LoaderCircle, Plus, 
+  Check, FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, Split, Trash2, TriangleAlert, Undo2, X, type LucideIcon,
 } from "lucide-react";
 import { api, flattenFolders, imageUrl, prepareImage, previewUrl, translatedUrl, type Doc, type PageTranslation, type Folder, type Page, type Point } from "../api";
 import ContextMenu, { type MenuItem } from "../components/ContextMenu";
@@ -13,12 +13,12 @@ import PageTools from "../components/PageTools";
 import Organize from "../components/Organize";
 import ProgressCard from "../components/ProgressCard";
 import TranslatePanel, { copyText, hardToRead } from "../components/TranslatePanel";
-import EnginePills from "../components/EnginePills";
 import ZoomView from "../components/ZoomView";
 import SortPages, { type SortResult } from "../components/SortPages";
 import { AsyncButton } from "../components/common";
 
 type Mode = "crop" | "preview" | "translated" | "compare";
+const FIX: Mode[] = ["crop", "preview"];
 const MODES: Mode[] = ["crop", "preview", "translated", "compare"];
 const TOUCH = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches; // a phone or tablet: Take photo makes sense
 
@@ -34,7 +34,7 @@ type Tab = "pages" | "page" | "options";
 const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "pages", label: "Pages", icon: LayoutGrid },
   { id: "page", label: "Page", icon: Crop },
-  { id: "options", label: "Document", icon: SlidersHorizontal },
+  { id: "options", label: "Translate", icon: Languages },
 ];
 
 /** `startPage` (1-based, from `#/doc/<id>/<page>`) opens that page, as a search result or a chat source does. */
@@ -53,7 +53,15 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
   const [docMenu, setDocMenu] = useState<{ x: number; y: number } | null>(null);
   const shortcuts = useRef<{ go: (i: number) => void; index: number; count: number; translate: () => void; zoomPage: () => void } | undefined>(undefined);
   const [tstat, setTstat] = useState<Record<string, PageTranslation>>({}); // saved translation per page
-  const [tab, setTab] = useState<Tab>("pages");
+  const [tab, setTab] = useState<Tab>("page");
+  const [addMenu, setAddMenu] = useState<{ x: number; y: number } | null>(null);
+  const camInput = useRef<HTMLInputElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const pdfInput = useRef<HTMLInputElement>(null);
+  const lastFix = useRef<Mode>("crop"); // the view each group returns to
+  const lastRead = useRef<Mode>("translated");
+  const group = FIX.includes(mode) ? "fix" : "read";
+  if (group === "fix") lastFix.current = mode; else lastRead.current = mode;
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sorting, setSorting] = useState<"split" | "order" | null>(null);
@@ -122,6 +130,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
 
   // Poll while the backend is working.
   const busy = doc?.status === "queued" || doc?.status === "processing";
+  const remainingPages = doc ? doc.pages.filter((p) => !(tstat[p.id]?.read && tstat[p.id]?.done === tstat[p.id]?.total)).length : 0;
   const loadStatus = useCallback(() => api.translationStatus(id).then(setTstat).catch(() => {}), [id]);
   useEffect(() => {
     if (!busy) loadStatus(); // after every job, and on opening the document
@@ -388,29 +397,24 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
     })();
   };
 
-  const addButtons = (
+  const addInputs = (
     <>
-      <div className="add-grid">
-        {TOUCH && (
-          <label className={`btn btn-tinted${busy ? " pointer-events-none opacity-40" : ""}`} title="Take a photo">
-            <Camera /> Take photo
-            <input type="file" accept="image/*" capture="environment" hidden disabled={busy}
-              onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />
-          </label>
-        )}
-        <label className={`btn ${TOUCH ? "btn-gray" : "btn-tinted"}${busy ? " pointer-events-none opacity-40" : ""}`} title="Choose photos" aria-label="Choose photos">
-          <Images /> {TOUCH ? "Photos" : "Add photos"}
-          <input type="file" accept="image/*" multiple hidden disabled={busy}
-            onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />
-        </label>
-        <label className={`btn btn-gray${busy ? " pointer-events-none opacity-40" : ""}`} title="Import PDF" aria-label="Import PDF">
-          <FileUp /> PDF
-          <input type="file" accept="application/pdf" hidden disabled={busy}
-            onChange={(e) => (importPdf(e.target.files), (e.target.value = ""))} />
-        </label>
-      </div>
-      {!TOUCH && <p className="muted small drop-hint">or drop photos and PDFs here</p>}
+      {TOUCH && <input ref={camInput} type="file" accept="image/*" capture="environment" hidden disabled={busy}
+        onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />}
+      <input ref={photoInput} type="file" accept="image/*" multiple hidden disabled={busy}
+        onChange={(e) => (addPhotos(e.target.files), (e.target.value = ""))} />
+      <input ref={pdfInput} type="file" accept="application/pdf" hidden disabled={busy}
+        onChange={(e) => (importPdf(e.target.files), (e.target.value = ""))} />
     </>
+  );
+  const addTile = (
+    <button type="button" className="page-add" disabled={busy} aria-haspopup="menu" title="Add photos or a PDF"
+      onClick={(e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        setAddMenu({ x: r.left, y: r.bottom + 4 });
+      }}>
+      <Plus /><span>Add</span>
+    </button>
   );
 
   return (
@@ -419,7 +423,6 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         title={<DocTitle doc={doc} onChange={setDoc} onError={setError} />}
         right={
           <>
-            <span className="pills-bar"><EnginePills /></span>
             <button className="btn btn-icon btn-plain" aria-haspopup="menu" aria-label="More document actions" title="More"
               onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
@@ -469,17 +472,18 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
               </span>
             )}
           </div>
-          {addButtons}
+          {addInputs}
           {uploading && (
             <ProgressCard title="Uploading photos" detail={`${uploading.done} of ${uploading.total} done`}
               percent={Math.round(100 * uploading.done / Math.max(1, uploading.total))} />
           )}
-          {doc.pages.length === 0 ? (
+          {doc.pages.length === 0 && (
             <div className="empty-state">
               <Camera />
               <p>Take a photo of each page, or choose photos you already have.</p>
             </div>
-          ) : (
+          )}
+          {(
             <div className="page-grid">
               {doc.pages.map((p, i) => (
                 <button
@@ -503,6 +507,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                   {hardToRead(tstat[p.id]) && <span className="warn-mark" title="Hard to read: some lines are left as photographed"><TriangleAlert /></span>}
                 </button>
               ))}
+              {addTile}
             </div>
           )}
         </aside>
@@ -511,12 +516,23 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         <main className="panel page-panel">
           {page ? (
             <>
-              <Seg label="View" value={mode} onChange={setMode} options={[
-                { id: "crop", label: <><Crop /> <span className="seg-text">Crop</span></>, title: "Crop (1)" },
-                { id: "preview", label: <><Eye /> <span className="seg-text">Preview</span></>, title: "Preview (2)" },
-                { id: "translated", label: <><Languages /> <span className="seg-text">Translated</span></>, title: "Translated (3)" },
-                { id: "compare", label: <><Columns2 /> <span className="seg-text">Compare</span></>, title: "Original and translation side by side (4)" },
-              ]} />
+              <div className="view-bar">
+                <Seg label="View" value={group} onChange={(g) => setMode(g === "fix" ? lastFix.current : lastRead.current)} options={[
+                  { id: "fix", label: <><Crop /> <span className="seg-text">Fix scan</span></>, title: "Check the crop and the colour (1, 2)" },
+                  { id: "read", label: <><Languages /> <span className="seg-text">Read</span></>, title: "Read the translation (3, 4)" },
+                ]} />
+                {group === "fix" ? (
+                  <Seg label="Show" className="seg-sub" value={mode} onChange={setMode} options={[
+                    { id: "crop", label: "Corners", title: "Drag the corners (1)" },
+                    { id: "preview", label: "Cleaned", title: "The cleaned scan, with the colour applied (2)" },
+                  ]} />
+                ) : (
+                  <Seg label="Show" className="seg-sub" value={mode} onChange={setMode} options={[
+                    { id: "translated", label: "Translation", title: "The translated page (3)" },
+                    { id: "compare", label: "Compare", title: "Original and translation side by side (4)" },
+                  ]} />
+                )}
+              </div>
               <div className="stage">
                 {mode === "crop" ? (
                   <CornerEditor
@@ -585,8 +601,8 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                   <div className="flash-original"><img src={previewUrl(id, page)} alt="Original page" /></div>
                 )}
               </div>
-              {(mode === "crop" || mode === "preview") && (
-                <PageTools filter={page.filter} index={index} count={doc.pages.length} busy={!!busy}
+              {group === "fix" && (
+                <PageTools filter={page.filter} busy={!!busy}
                   onFilter={(filter) => updatePage(page, { filter })}
                   onDetect={() => run(async () => {
                     const saved = await api.autodetect(id, page.id);
@@ -594,7 +610,6 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                   })}
                   onFull={() => updatePage(page, { corners: FULL })}
                   onRotate={(turns) => updatePage(page, { rotation: (page.rotation + 360 + 90 * turns) % 360 })}
-                  onMove={(to) => move(index, to)}
                   onDelete={() => removePage(page)} />
               )}
               <nav className="pager" aria-label="Page navigation">
@@ -612,7 +627,6 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                   aria-label="Next page" title="Next page">
                   <ChevronRight />
                 </button>
-                <span className="pager-keys">use <kbd>←</kbd> <kbd>→</kbd></span>
               </nav>
             </>
           ) : (
@@ -626,13 +640,12 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         {/* Options: color, crop, other actions, then translate/export */}
         <aside className="panel options-panel">
           <div className="options-panel-grid">
-          <div className="pills-inline"><EnginePills /></div>
-          <Organize doc={doc} onChange={setDoc} onError={setError} />
           {doc.pages.length > 0 && (
             <TranslatePanel doc={doc} page={page} index={index} tstat={tstat} busy={!!busy} onGoTo={goTo}
               onTranslateAll={translateAll} onTranslatePage={translateThisPage} onRemovePage={removePageTranslation}
               onRemoveAll={removeAllTranslations} />
           )}
+          <Organize doc={doc} onChange={setDoc} onError={setError} />
           </div>
         </aside>
       </div>
@@ -642,7 +655,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
         <div className="keys-card" role="dialog" aria-label="Keyboard shortcuts">
           <h4>Keyboard</h4>
           <div><span><kbd>←</kbd> <kbd>→</kbd></span><span>previous / next page</span></div>
-          <div><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span><span>Crop, Preview, Translated, Compare</span></div>
+          <div><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span><span>Corners, Cleaned, Translation, Compare</span></div>
           <div><span><kbd>T</kbd></span><span>translate the remaining pages</span></div>
           <div><span>hold <kbd>C</kbd></span><span>show the original</span></div>
           <div><span><kbd>Z</kbd></span><span>zoom the page</span></div>
@@ -655,6 +668,13 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           { label: "Chat with this document", icon: <MessageSquare />, onSelect: () => { location.hash = `#/chat/${id}`; } },
           { label: "Keyboard shortcuts", icon: <Keyboard />, onSelect: () => setKeysOpen(true) },
           { label: "Move to the trash", icon: <Trash2 />, danger: true, disabled: !!busy, onSelect: () => removeDoc() },
+        ]} />
+      )}
+      {addMenu && (
+        <ContextMenu x={addMenu.x} y={addMenu.y} onClose={() => setAddMenu(null)} items={[
+          ...(TOUCH ? [{ label: "Take a photo", icon: <Camera />, onSelect: () => camInput.current?.click() }] : []),
+          { label: TOUCH ? "Choose photos" : "Add photos", icon: <Images />, onSelect: () => photoInput.current?.click() },
+          { label: "Import a PDF", icon: <FileUp />, onSelect: () => pdfInput.current?.click() },
         ]} />
       )}
       {sorting && <SortPages doc={doc} split={sorting === "split"} onClose={() => setSorting(null)} onApplied={applied} />}
@@ -689,6 +709,18 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           )}
           <button className="btn btn-icon btn-sm btn-plain" onClick={() => setSorted(null)} aria-label="Dismiss" title="Dismiss"><X /></button>
         </div></div>
+      )}
+
+      {tab === "page" && doc.pages.length > 0 && !busy && (
+        <div className="doc-action">
+          {doc.status === "done" ? (
+            <button type="button" className="btn btn-filled" onClick={() => setTab("options")}><Languages /> Open the PDFs</button>
+          ) : (
+            <AsyncButton className="btn btn-filled" icon={<Languages />} onClick={() => translateAll(false)}>
+              {remainingPages === doc.pages.length ? `Translate all ${doc.pages.length}` : `Translate remaining (${remainingPages})`}
+            </AsyncButton>
+          )}
+        </div>
       )}
 
       <nav className="tabbar doc-tabbar" aria-label="Sections">

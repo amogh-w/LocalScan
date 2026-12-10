@@ -8,7 +8,7 @@ const NAMES: Record<string, string> = { paddle_http: "PaddleOCR", rapid: "RapidO
  * answers and red when it does not, with a Start button (they never start by themselves). Settings > Services
  * still has the logs and Stop.
  */
-export default function EnginePills() {
+export default function EnginePills({ onlyOff = false }: { onlyOff?: boolean }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [starting, setStarting] = useState<Set<string>>(new Set());
 
@@ -21,6 +21,7 @@ export default function EnginePills() {
   }, [starting.size]);
 
   if (!health) return null;
+  if (onlyOff && health.ocr.ok && health.translator.ok) return null; // nothing to tell: both helpers answer
   const pills = [
     { id: health.ocr.engine, name: NAMES[health.ocr.engine] ?? "OCR", ok: health.ocr.ok, detail: health.ocr.detail },
     { id: "ollama", name: "Ollama", ok: health.translator.ok, detail: health.translator.detail },

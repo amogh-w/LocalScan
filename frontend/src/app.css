@@ -911,3 +911,100 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ctp-text) 45%, transparent); background-clip: content-box; }
 ::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; width: 0; height: 0; }
 .recent { scrollbar-width: thin; }
+
+/* =====================================================================================================
+   Document page, rebuilt around the letter: a slim filmstrip, a large page, and one column that says the next step.
+   ===================================================================================================== */
+@media (min-width: 1000px) {
+  .workspace { grid-template-columns: 124px minmax(0, 1fr) minmax(300px, 340px); gap: 14px; padding: 14px 16px 16px; }
+  .doc-action { display: none; }
+}
+/* Filmstrip */
+.pages-panel { padding: 10px; gap: 10px; background: transparent; }
+@media (min-width: 1000px) { .pages-panel { padding: 4px 6px 4px 0; } }
+.pages-panel .panel-head h2 { font-size: 1.125rem; }
+@container (max-width: 160px) { .pages-panel .panel-head { justify-content: center; } .pages-panel .panel-head h2 { display: none; } }
+.pages-panel .page-grid { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+@container (max-width: 160px) { .pages-panel .page-grid { grid-template-columns: 1fr; } }
+.page-thumb { border-radius: var(--r-paper); box-shadow: var(--paper-shadow); border-width: 2px; }
+.page-thumb img { object-fit: cover; object-position: top; }
+.page-thumb.selected { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent), var(--paper-shadow); }
+.page-add { display: grid; place-items: center; align-content: center; gap: 2px; aspect-ratio: 3 / 4; width: 100%; border: 2px dashed var(--ctp-surface1);
+  border-radius: var(--r-paper); background: transparent; color: var(--muted); cursor: pointer; font: inherit; font-size: 0.8125rem; font-weight: 700; transition: transform 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease); }
+.page-add:hover { border-color: var(--accent); color: var(--accent-ink); }
+.page-add:active { transform: scale(0.97); }
+.page-add svg { width: 1.5rem; height: 1.5rem; }
+.page-add:disabled { opacity: 0.4; cursor: default; }
+
+/* The page: the biggest thing on the screen */
+.page-panel { background: var(--ctp-base); padding: 12px 14px 10px; gap: 8px; }
+.view-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex-wrap: wrap; }
+.view-bar .seg { min-width: 0; }
+.seg-sub { font-size: 0.875rem; }
+.stage { padding: 14px; }
+.page-tools { max-width: 640px; gap: 8px; padding: 4px 0 2px; }
+.tool-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tool-sep { width: 1px; height: 1.25rem; background: var(--ctp-surface1); margin: 0 4px; }
+.pager { max-width: 360px; background: transparent; }
+.pager-jump { width: 3.25rem; min-height: 2.25rem; padding: 0; text-align: center; border-radius: 999px; }
+
+/* Right column: one next step, then the result, then filing */
+.options-panel { background: transparent; padding: 0 0 0 2px; gap: 14px; }
+.options-panel .opt-group { background: var(--ctp-base); border: 0; border-radius: var(--r-card); padding: 16px; }
+.options-panel .opt-group:first-child { padding-top: 16px; }
+.options-panel .opt-group:last-child { padding-bottom: 16px; }
+.opt-group h3 { color: var(--ctp-text); font-family: var(--display); font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.02em; }
+.opt-group > .btn-filled { min-height: 3.5rem; font-size: 1.0625rem; font-weight: 700; }
+.engine-need:empty { display: none; }
+.engine-need .engine-pills { flex-wrap: wrap; }
+.this-page { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pdf-box { border-top: 0; padding-top: 4px; }
+.pdf-box.result { background: color-mix(in srgb, var(--ctp-green) 10%, var(--ctp-mantle)); border-radius: var(--r-ctl); padding: 14px; gap: 10px; }
+.pdf-box.result h3 { font-size: 1rem; }
+.pdf-box.result .pdf-links.stack .btn { min-height: 3.25rem; border-radius: var(--r-ctl); }
+.pdf-wait { margin: 0; }
+.options-panel .opt-group + .opt-group { margin-top: 0; }
+
+/* Phone: the main action stays in reach under the page */
+.doc-action { flex: none; padding: 8px 12px 0; }
+.doc-action .btn { width: 100%; min-height: 3.25rem; font-size: 1.0625rem; font-weight: 700; }
+@media (pointer: coarse) {
+  .page-tools .btn, .page-tools .seg button, .pager .btn { min-height: 44px; }
+  .page-tools .btn-icon, .pager .btn-icon { min-width: 44px; }
+  .pager-jump { min-height: 44px; width: 3.5rem; }
+  .doc-tabbar .tab { min-height: 48px; }
+  .view-bar .seg button { min-height: 44px; }
+}
+/* Phone held sideways: the page gets the height, the rest scrolls */
+@media (max-width: 999px) and (max-height: 520px) {
+  .page-panel { overflow: auto; align-items: stretch; }
+  .stage { flex: none; height: calc(100dvh - 140px); min-height: 200px; }
+  .app-bar { padding-block: 6px; }
+  .doc-action { display: none; }
+}
+/* Wide page panel: colour and tools share one row, so the page gets the height */
+@container (min-width: 760px) { .page-tools { flex-direction: row; max-width: none; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+  .page-tools .seg { flex: none; width: auto; } }
+@container (max-width: 420px) { .page-tools .tl-wide { display: none; } }
+.page-panel .view-bar .seg:not(.seg-sub) .seg-text { display: inline !important; }
+.tl-narrow { display: none; }
+@container (max-width: 420px) { .page-tools .tl-wide { display: none; } .page-tools .tl-narrow { display: inline; } }
+.options-panel-grid { gap: 14px; }
+@media (max-width: 999px) and (max-height: 520px) {
+  .page-panel { display: grid; grid-template-columns: minmax(0, 1fr) 270px; grid-template-rows: auto 1fr auto; column-gap: 12px; overflow: hidden; }
+  .page-panel .view-bar { grid-column: 2; grid-row: 1; }
+  .page-panel .stage { grid-column: 1; grid-row: 1 / 4; height: auto; min-height: 0; flex: none; }
+  .page-panel .page-tools { grid-column: 2; grid-row: 2; overflow: auto; align-content: start; }
+  .page-panel .pager { grid-column: 2; grid-row: 3; }
+}
+@media (max-width: 999px) and (max-height: 520px) {
+  .page-panel .page-tools { flex-direction: column; gap: 6px; }
+  .page-panel .page-tools .tl { display: none; }
+  .page-panel .page-tools .seg { width: 100%; }
+  .page-panel .view-bar { gap: 6px; }
+}
+@media (max-width: 999px) and (max-height: 520px) {
+  .page-panel { overflow-y: auto; grid-template-rows: auto auto auto; align-content: start; }
+  .page-panel .stage { position: sticky; top: 0; align-self: start; height: calc(100dvh - 152px); }
+  .page-panel .page-tools { overflow: visible; }
+}

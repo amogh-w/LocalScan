@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Contrast, Image, Maximize, RotateCcw, RotateCw, ScanSearch, ScanText, Sparkles, Trash2, type LucideIcon } from "lucide-react";
+import { Contrast, Image, Maximize, RotateCcw, RotateCw, ScanSearch, ScanText, Sparkles, Trash2, type LucideIcon } from "lucide-react";
 import type { Filter } from "../api";
 import { Seg } from "./kit";
 import { AsyncButton } from "./common";
@@ -12,41 +12,30 @@ const FILTERS: { id: Filter; label: string; icon: LucideIcon }[] = [
 
 interface Props {
   filter: Filter;
-  index: number;
-  count: number;
   busy: boolean;
   onFilter: (filter: Filter) => void;
   onDetect: () => Promise<unknown>;
   onFull: () => void;
   onRotate: (quarterTurns: 1 | -1) => void;
-  onMove: (to: number) => void;
   onDelete: () => Promise<unknown>;
 }
 
 /**
- * What acts on the page you are looking at: its color (labelled), then icon buttons grouped by what they do (edges,
- * turn, place in the document) with delete set apart at the end. Every icon has a tooltip and an aria-label.
+ * What acts on the page you are looking at: its colour, the two crop shortcuts (labelled), turn, and delete set apart.
+ * Moving a page is by dragging its thumbnail or its right-click menu.
  */
-export default function PageTools({ filter, index, count, busy, onFilter, onDetect, onFull, onRotate, onMove, onDelete }: Props) {
-  const tool = (label: string, node: React.ReactNode, onClick: () => void, disabled = false) => (
-    <button className="btn btn-icon btn-sm btn-gray" disabled={busy || disabled} onClick={onClick} aria-label={label} title={label}>
-      {node}
-    </button>
-  );
+export default function PageTools({ filter, busy, onFilter, onDetect, onFull, onRotate, onDelete }: Props) {
   return (
     <div className="page-tools">
-      <Seg label="Color" className="seg-fill" value={filter} onChange={onFilter}
+      <Seg label="Colour" className="seg-fill" value={filter} onChange={onFilter}
         options={FILTERS.map((f) => ({ id: f.id, title: f.label, disabled: busy, label: <><f.icon /><span className="tl">{f.label}</span></> }))} />
       <div className="tool-row" role="toolbar" aria-label="Page tools">
-        <AsyncButton className="btn btn-icon btn-sm btn-gray" disabled={busy} icon={<ScanSearch />} title="Detect the page edges again"
-          ariaLabel="Detect the page edges again" onClick={onDetect} />
-        {tool("Use the whole photo", <Maximize />, onFull)}
+        <AsyncButton className="btn btn-sm btn-gray" disabled={busy} icon={<ScanSearch />} title="Find the page edges again"
+          onClick={onDetect}><span className="tl-wide">Auto edges</span><span className="tl-narrow">Edges</span></AsyncButton>
+        <button type="button" className="btn btn-sm btn-gray" disabled={busy} onClick={onFull} title="Use the whole photo as the page"><Maximize /> <span className="tl-wide">Whole photo</span><span className="tl-narrow">Whole</span></button>
         <span className="tool-sep" aria-hidden="true" />
-        {tool("Rotate left", <RotateCcw />, () => onRotate(-1))}
-        {tool("Rotate right", <RotateCw />, () => onRotate(1))}
-        <span className="tool-sep" aria-hidden="true" />
-        {tool("Move this page earlier", <ArrowLeft />, () => onMove(index - 1), index === 0)}
-        {tool("Move this page later", <ArrowRight />, () => onMove(index + 1), index === count - 1)}
+        <button type="button" className="btn btn-icon btn-sm btn-gray" disabled={busy} onClick={() => onRotate(-1)} aria-label="Rotate left" title="Rotate left"><RotateCcw /></button>
+        <button type="button" className="btn btn-icon btn-sm btn-gray" disabled={busy} onClick={() => onRotate(1)} aria-label="Rotate right" title="Rotate right"><RotateCw /></button>
         <span className="tool-sep" aria-hidden="true" />
         <AsyncButton className="btn btn-icon btn-sm btn-danger-tinted" disabled={busy} icon={<Trash2 />} title="Move this page to the trash"
           ariaLabel="Move this page to the trash" onClick={onDelete} />

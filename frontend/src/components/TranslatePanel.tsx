@@ -4,7 +4,8 @@ import { api, type Doc, type Page, type PageTranslation } from "../api";
 import ContextMenu from "./ContextMenu";
 import ProgressCard from "./ProgressCard";
 import { AsyncButton, PdfLinks, StatusBadge } from "./common";
-import { toast } from "./kit";
+import EnginePills from "./EnginePills";
+import { ask, toast } from "./kit";
 
 interface Props {
   doc: Doc;
@@ -39,7 +40,9 @@ function qualityNote(s: PageTranslation): string {
 function TranslateBadge({ doc, done, working }: { doc: Doc; done: number; working: boolean }) {
   const total = doc.pages.length;
   if (working || doc.status === "error") return <StatusBadge doc={doc} />;
-  if (done === 0) return <span className="dot-state s-off">Not started</span>;
+  if (done === 0) return doc.status === "done"
+    ? <span className="dot-state s-queued">Older translation</span>
+    : <span className="dot-state s-off">Not started</span>;
   const all = done === total;
   return (
     <span className={`dot-state ${all ? "s-done" : "s-queued"}`}>
@@ -59,14 +62,13 @@ export async function copyText(get: () => Promise<{ text: string }>, what: strin
 }
 
 /** Everything about translating this document: the one main action, progress per page, and the PDFs. */
-export default function TranslatePanel({ doc, page, index, tstat, busy, onGoTo, onTranslateAll, onTranslatePage, onRemovePage, onRemoveAll }: Props) {
+export default function TranslatePanel({ doc, page, index, tstat, busy, onTranslateAll, onTranslatePage, onRemovePage, onRemoveAll }: Props) {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const stat = page ? tstat[page.id] : undefined;
   const doneCount = doc.pages.filter((p) => pageDone(tstat[p.id])).length;
   const remaining = doc.pages.length - doneCount;
   const thisDone = fullyTranslated(stat);
   const anyDone = doc.pages.some((p) => (tstat[p.id]?.done ?? 0) > 0);
-  const doubtful = doc.pages.some((p) => hardToRead(tstat[p.id]));
 
   return (
     <section className="opt-group">
@@ -105,59 +107,41 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onGoTo, 
         </AsyncButton>
       )}
 
-      <div className="translate-part">
-        <div className="page-dots" role="group" aria-label="Pages: green is translated, amber needs a look">
-          {doc.pages.map((p, i) => {
-            const done = pageDone(tstat[p.id]);
-            const warn = hardToRead(tstat[p.id]);
-            return (
-              <button key={p.id} type="button" onClick={() => onGoTo(i)}
-                className={`page-dot${done ? " on" : ""}${warn ? " warn" : ""}${p.id === page?.id ? " cur" : ""}`}
-                title={`Page ${i + 1}: ${done ? "translated" : "not translated yet"}${warn ? ", hard to read" : ""}`}>
-                {i + 1}
-              </button>
-            );
-          })}
-        </div>
-        <p className="muted small dots-key">
-          <span className="key-sq on" /> translated{doubtful && <> <span className="key-sq warn" /> hard to read</>} <span className="key-sq cur" /> open
-        </p>
-        {page && (
-          <div className="page-box">
-            <div className="translate-line">
-              <span className="small">
-                <b>Page {index + 1}</b>{" "}
-                <span className={`dot-state ${thisDone ? "s-done" : "s-off"}`}>
-                  {thisDone ? "Translated" : stat && stat.done > 0 ? "Partly translated" : "Not translated"}
-                </span>
-              </span>
-            </div>
-            {stat && hardToRead(stat) && (
-              <div className="alert tone-yellow small" role="note"><TriangleAlert /><span>{qualityNote(stat)}</span></div>
-            )}
-            <div className="translate-line">
-              <AsyncButton className={`btn btn-sm ${thisDone ? "btn-gray" : "btn-tinted"}`} disabled={busy}
-                icon={thisDone ? <RefreshCw /> : <Languages />} onClick={() => onTranslatePage(page, thisDone)}
-                title={thisDone ? "Translate this page again" : "Translate only this page"}>
-                {thisDone ? "Redo this page" : "Translate this page"}
-              </AsyncButton>
-              <button type="button" className="btn btn-sm btn-gray" disabled={!stat?.done}
-                title="Copy this page's translated text" onClick={() => copyText(() => api.pageText(doc.id, page.id), `page ${index + 1}`)}>
-                <Copy /> Copy text
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      {!busy && <div className="engine-need"><EnginePills onlyOff /></div>}
 
-      <div className="pdf-box">
-        <PdfLinks doc={doc} disabled={doc.status !== "done"} />
-        {doc.status !== "done" && (
-          <p className="muted small">
-            {remaining > 0 ? `PDFs unlock when all ${doc.pages.length} pages are translated (${remaining} to go).` : "Press Make the PDFs above to build them."}
-          </p>
-        )}
-      </div>
+      {page && stat && hardToRead(stat) && (
+        <div className="alert tone-yellow small" role="note"><TriangleAlert /><span>{qualityNote(stat)}</span></div>
+      )}
+      {page && !busy && (
+        <div className="this-page">
+          <span className="small muted">
+            Page {index + 1}: <span className={`dot-state ${thisDone ? "s-done" : "s-off"}`}>
+              {thisDone ? "Translated" : stat && stat.done > 0 ? "Partly translated" : "Not translated"}
+            </span>
+          </span>
+          <AsyncButton className="btn btn-sm btn-plain" icon={thisDone ? <RefreshCw /> : <Languages />}
+            title={thisDone ? "Translate this page again, replacing its translation" : "Translate only this page"}
+            onClick={async () => {
+              if (thisDone && !await ask({ title: "Redo this page?", text: "Its translation is replaced. This takes a moment and uses the GPU.", ok: "Redo", icon: "refresh-cw" })) return;
+              await onTranslatePage(page, thisDone);
+            }}>
+            {thisDone ? "Redo" : "Just this page"}
+          </AsyncButton>
+        </div>
+      )}
+
+      {doc.status === "done" ? (
+        <div className="pdf-box result">
+          <h3>Your PDFs are ready</h3>
+          <PdfLinks doc={doc} layout="stack" />
+          <button type="button" className="btn btn-sm btn-plain self-start" disabled={!anyDone}
+            onClick={() => copyText(() => api.docText(doc.id), "all pages")}><Copy /> Copy all text</button>
+        </div>
+      ) : (
+        <p className="muted small pdf-wait">
+          {remaining > 0 ? `The three PDFs appear here when all ${doc.pages.length} pages are translated (${remaining} to go).` : "Press Make the PDFs above to build them."}
+        </p>
+      )}
 
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[
