@@ -895,3 +895,9 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .case-item { --t: 12px; --tw: 52%; }
 .case-item::before { top: -28px; height: 29.5px; }
 .case-item::after { top: -10.5px; }
+
+/* Compartments are plain rounded rectangles: no tab */
+.case-item::before, .case-item::after { display: none; }
+.case-item { border-radius: var(--r-card); }
+.case-row { margin-top: 14px; row-gap: 14px; }
+.case-item:hover, .case-item:focus-visible { border-color: var(--accent); }
