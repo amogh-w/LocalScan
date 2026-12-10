@@ -25,7 +25,7 @@ interface Props {
 
 /**
  * What acts on the page you are looking at: its colour, the two crop shortcuts (labelled), turn, delete set apart, and
- * a "Move page" row (earlier and later in the document). Dragging a thumbnail moves a page too.
+ * the arrows that move the page earlier or later. All in one row. Dragging a thumbnail moves a page too.
  */
 export default function PageTools({ filter, index, count, busy, onFilter, onDetect, onFull, onRotate, onMove, onDelete }: Props) {
   return (
@@ -42,15 +42,13 @@ export default function PageTools({ filter, index, count, busy, onFilter, onDete
         <button type="button" className="btn btn-icon btn-sm btn-gray" disabled={busy} onClick={() => onRotate(-1)} aria-label="Rotate left" title="Rotate left"><RotateCcw /></button>
         <button type="button" className="btn btn-icon btn-sm btn-gray" disabled={busy} onClick={() => onRotate(1)} aria-label="Rotate right" title="Rotate right"><RotateCw /></button>
         <span className="tool-sep" aria-hidden="true" />
+        <button type="button" className="btn btn-icon btn-sm btn-gray" disabled={busy || index <= 0} onClick={() => onMove(index - 1)}
+          aria-label="Move this page earlier" title="Move this page earlier"><ArrowLeft /></button>
+        <button type="button" className="btn btn-icon btn-sm btn-gray" disabled={busy || index >= count - 1} onClick={() => onMove(index + 1)}
+          aria-label="Move this page later" title="Move this page later"><ArrowRight /></button>
+        <span className="tool-sep" aria-hidden="true" />
         <AsyncButton className="btn btn-icon btn-sm btn-danger-tinted" disabled={busy} icon={<Trash2 />} title="Move this page to the trash"
           ariaLabel="Move this page to the trash" onClick={onDelete} />
-      </div>
-      <div className="move-row" role="group" aria-label="Position in the document">
-        <span className="move-label">Move page</span>
-        <button type="button" className="btn btn-sm btn-gray" disabled={busy || index <= 0} onClick={() => onMove(index - 1)}
-          aria-label="Move this page earlier" title="Move this page earlier"><ArrowLeft /> Earlier</button>
-        <button type="button" className="btn btn-sm btn-gray" disabled={busy || index >= count - 1} onClick={() => onMove(index + 1)}
-          aria-label="Move this page later" title="Move this page later">Later <ArrowRight /></button>
       </div>
     </div>
   );
