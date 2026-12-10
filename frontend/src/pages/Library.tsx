@@ -229,7 +229,7 @@ export default function Library({ view }: { view: LibraryView }) {
                     {recent.map((d) => (
                       <li key={d.id}>
                         <a className="recent-item" href={`#/doc/${d.id}`} title={d.name}>
-                          <span className="stack"><img src={previewUrl(d.id, d.pages[0], 400)} alt="" loading="lazy" draggable={false} /></span>
+                          <span className="stack"><img src={previewUrl(d.id, d.pages[0], 560)} alt="" loading="lazy" draggable={false} /></span>
                           <span className="recent-name">{d.name}</span>
                           <span className={`dot-state s-${d.status}`}>{d.status === "done" ? "Translated" : d.status === "error" ? "Needs a look" : d.status === "draft" ? "Ready to translate" : "In progress"}</span>
                         </a>
@@ -384,7 +384,7 @@ function TrashCard({ doc: d, onRestore, onPurge }: { doc: Doc; onRestore: () => 
   return (
     <li className="tile card">
       <div className="tile-thumb">
-        {first ? <img src={previewUrl(d.id, first, 400)} alt="" draggable={false} loading="lazy" />
+        {first ? <img src={previewUrl(d.id, first, 640)} alt="" draggable={false} loading="lazy" />
           : <div className="tile-empty"><FileText /><span>No pages</span></div>}
       </div>
       <div className="tile-body">
@@ -441,7 +441,7 @@ function DocCard({ doc: d, folderName, selected, selecting, onToggle, dragIds, o
       <div className="tile-thumb">
         <a href={href} onClick={open} draggable={false} tabIndex={-1} aria-label={`Open ${d.name}`}>
           {first ? (
-            <img src={previewUrl(d.id, first, 400)} alt="" draggable={false} loading="lazy" />
+            <img src={previewUrl(d.id, first, 640)} alt="" draggable={false} loading="lazy" />
           ) : (
             <div className="tile-empty">
               <FileText />
