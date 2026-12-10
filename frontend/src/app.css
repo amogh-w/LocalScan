@@ -850,3 +850,9 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .recent-item:hover .behind.b1 { transform: rotate(-6deg) translate(-10px, 2px); }
 .recent-item:hover .behind.b2 { transform: rotate(5deg) translate(10px, 1px); }
 .recent-item img.front { z-index: 1; }
+
+/* Compartment highlight is the whole outline: the tab covers the body's top edge beneath it and takes the same border colour */
+.case-item::before { height: calc(16px + 1.5px); left: -1.5px; box-sizing: border-box; transition: border-color 0.15s var(--ease); }
+.case-item { transition: border-color 0.15s var(--ease); }
+.case-item:hover::before, .case-item:focus-visible::before { border-color: var(--accent); }
+.case-item:focus-visible { border-color: var(--accent); outline: none; }
