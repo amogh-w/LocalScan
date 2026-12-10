@@ -889,3 +889,9 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
   radial-gradient(circle at 100% 0, transparent calc(var(--t) - 1.5px), var(--edge) calc(var(--t) - 1.5px) var(--t), var(--fill) var(--t)),
   linear-gradient(var(--fill), var(--fill));
   background-size: 100% var(--t), 100% 1.5px; background-position: top, bottom; background-repeat: no-repeat; }
+
+/* A more readable folder: a taller, wider tab */
+.case-row { margin-top: 42px; row-gap: 44px; }
+.case-item { --t: 12px; --tw: 52%; }
+.case-item::before { top: -28px; height: 29.5px; }
+.case-item::after { top: -10.5px; }
