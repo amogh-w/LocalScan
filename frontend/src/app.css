@@ -873,3 +873,19 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .recent-item { grid-template-rows: 320px 2.5rem auto; align-content: start; }
 .recent-name { min-height: 2.5rem; align-self: start; }
 @media (max-width: 560px) { .recent-item { grid-template-rows: 236px 2.5rem auto; } }
+
+/* Compartment: one folder outline. Straight left edge, a tab with round top corners, and a concave fillet where the tab meets the lid. */
+.case-row { margin-top: 34px; }
+.case-item { --edge: color-mix(in srgb, var(--c) 50%, transparent); --fill: color-mix(in srgb, var(--c) 16%, var(--ctp-base)); --t: 10px; --tw: 46%;
+  border-radius: 0 var(--r-card) var(--r-card) var(--r-card); border: 1.5px solid var(--edge); background: var(--fill); }
+.case-item::before { content: ""; position: absolute; left: -1.5px; top: calc(-21px); width: var(--tw); height: 22.5px; box-sizing: border-box;
+  border: 1.5px solid var(--edge); border-bottom: 0; border-radius: var(--t) var(--t) 0 0; background: var(--fill); }
+.case-item::after { content: ""; position: absolute; left: calc(var(--tw) - 3px); top: calc(-1.5px - var(--t) + 1.5px); width: var(--t); height: var(--t); pointer-events: none;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--t) - 1.5px), var(--edge) calc(var(--t) - 1.5px) var(--t), var(--fill) var(--t)); }
+.case-item:hover, .case-item:focus-visible { --edge: var(--accent); }
+.case-item:hover::before, .case-item:focus-visible::before { border-color: var(--accent); }
+.case-item::after { height: calc(var(--t) + 1.5px); background-color: var(--fill); background-size: 100% var(--t); background-repeat: no-repeat; background-position: top; }
+.case-item::after { background-color: transparent; background-image:
+  radial-gradient(circle at 100% 0, transparent calc(var(--t) - 1.5px), var(--edge) calc(var(--t) - 1.5px) var(--t), var(--fill) var(--t)),
+  linear-gradient(var(--fill), var(--fill));
+  background-size: 100% var(--t), 100% 1.5px; background-position: top, bottom; background-repeat: no-repeat; }
