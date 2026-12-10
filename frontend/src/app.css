@@ -856,3 +856,9 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .case-item { transition: border-color 0.15s var(--ease); }
 .case-item:hover::before, .case-item:focus-visible::before { border-color: var(--accent); }
 .case-item:focus-visible { border-color: var(--accent); outline: none; }
+
+/* Recent scans: room for the fanned sheets and the hover lift, and air between sheet, name and status */
+.recent { gap: 38px; padding: 30px 24px 26px; scroll-padding-inline: 24px; }
+.recent-item { gap: 14px; }
+.recent-item .dot-state { margin-top: 2px; }
+.lib-sub + .recent { margin-top: 0; }
