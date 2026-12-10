@@ -39,7 +39,8 @@ function qualityNote(s: PageTranslation): string {
 /** The translation state in words that agree with the page counts (the PDF job's own status only while it works). */
 function TranslateBadge({ doc, done, working }: { doc: Doc; done: number; working: boolean }) {
   const total = doc.pages.length;
-  if (working || doc.status === "error") return <StatusBadge doc={doc} />;
+  if (doc.status === "error") return <StatusBadge doc={doc} />;
+  if (working) return <span className="dot-state s-queued">{doc.status === "queued" ? "Waiting" : "Translating"}</span>;
   if (done === 0) return doc.status === "done"
     ? <span className="dot-state s-queued">Out of date, translate again</span>
     : <span className="dot-state s-off">Not started</span>;
@@ -100,7 +101,7 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
         </div>
       )}
 
-      {(remaining > 0 || doc.status !== "done") && (
+      {!busy && (remaining > 0 || doc.status !== "done") && (
         <AsyncButton className="btn btn-filled" disabled={busy} icon={<Languages />} onClick={() => onTranslateAll(false)}
           title="Translate the pages that are not done yet, then make the three PDFs">
           {remaining === 0 ? "Make the PDFs"
@@ -141,7 +142,8 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
         </div>
       ) : (
         <p className="muted small pdf-wait">
-          {remaining > 0 ? `The three PDFs appear here when all ${doc.pages.length} pages are translated (${remaining} to go).` : "Press Make the PDFs above to build them."}
+          {busy ? "You can leave this page. Translating keeps going and the PDFs appear here when it is done."
+            : remaining > 0 ? `The three PDFs appear here when all ${doc.pages.length} pages are translated (${remaining} to go).` : "Press Make the PDFs above to build them."}
         </p>
       )}
 

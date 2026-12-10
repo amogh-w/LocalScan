@@ -1063,3 +1063,8 @@ html, body { overscroll-behavior-y: none; }
 @media (min-width: 1000px) { .workspace { padding-inline: 16px; } }
 /* The toast's drop is feedback, not a ceremony */
 .toasts .toast { animation-duration: 0.3s; }
+
+/* Translating: the progress sits flat in the Translate block, not as a card in a card */
+.options-panel .progress-card { background: transparent; padding: 4px 0; box-shadow: none; }
+.progress-card .ring { box-shadow: none; outline: 0; }
+.progress-card .ring-num { font-family: var(--display); font-weight: 800; }
