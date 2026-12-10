@@ -143,7 +143,7 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
       ) : (
         <p className="muted small pdf-wait">
           {busy ? "You can leave this page. Translating keeps going and the PDFs appear here when it is done."
-            : remaining > 0 ? `The three PDFs appear here when all ${doc.pages.length} pages are translated (${remaining} to go).` : "Press Make the PDFs above to build them."}
+            : remaining > 0 ? (doc.pages.length === 1 ? "The three PDFs appear here when this page is translated." : `The three PDFs appear here when all ${doc.pages.length} pages are translated (${remaining} to go).`) : "Press Make the PDFs above to build them."}
         </p>
       )}
 

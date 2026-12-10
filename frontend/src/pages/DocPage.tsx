@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera, ChevronLeft, ChevronRight, Copy, Ellipsis, Crop, FileUp, Keyboard, MessageSquare,
   Images, Languages, LayoutGrid, ListOrdered, LoaderCircle, Plus, 
-  Check, FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, Split, Trash2, TriangleAlert, Undo2, X, type LucideIcon,
+  FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, Split, Trash2, TriangleAlert, Undo2, X, type LucideIcon,
 } from "lucide-react";
 import { api, flattenFolders, imageUrl, prepareImage, previewUrl, translatedUrl, type Doc, type PageTranslation, type Folder, type Page, type Point } from "../api";
 import ContextMenu, { type MenuItem } from "../components/ContextMenu";
@@ -410,6 +410,55 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
     })();
   };
 
+  // Filmstrip status: a scan needs a look when the OCR struggled with it (a small photo, or many unreadable lines).
+  const scanFix = (p: Page) => hardToRead(tstat[p.id]);
+  const scanWhy = () => "Hard to read: check the crop and the photo";
+  const thumbBtn = (p: Page, i: number, inner: React.ReactNode, cls = "") => (
+    <button
+      key={p.id}
+      className={`page-thumb${p.id === selected ? " selected" : ""}${picked.has(p.id) ? " picked" : ""}${cls}`}
+      onClick={(e) => clickThumb(e, p)}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        openMenu(e.clientX, e.clientY, targets(p));
+      }}
+      aria-pressed={picked.has(p.id) || undefined}
+      aria-current={p.id === selected ? "true" : undefined}
+      onKeyDown={(e) => {
+        if ((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu") {
+          e.preventDefault();
+          const r = e.currentTarget.getBoundingClientRect();
+          openMenu(r.right, r.top, targets(p));
+        } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowLeft")) { e.preventDefault(); move(i, i - 1); }
+        else if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowRight")) { e.preventDefault(); move(i, i + 1); }
+      }}
+      draggable={!busy}
+      onDragStart={() => (dragFrom.current = i)}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={() => dragFrom.current !== null && move(dragFrom.current, i)}
+      aria-label={`Page ${i + 1}, ${scanFix(p) ? "scan needs a look" : "scan ok"}, ${translatedPage(tstat[p.id]) ? "translated" : "not translated"}`}
+    >
+      {inner}
+    </button>
+  );
+  const pagesHead = (
+    <div className="panel-head">
+      <h2>Pages</h2>
+      <span className="picked-bar">
+        <span className="muted small">{doc.pages.length}</span>
+        {doc.pages.length >= 2 && (
+          <button className="btn btn-icon btn-sm btn-plain" disabled={busy} aria-haspopup="menu" aria-label="More page actions"
+            title="Sort the pages with AI, or fix their order"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setPagesMenu({ x: r.left, y: r.bottom + 4 });
+            }}>
+            <Ellipsis />
+          </button>
+        )}
+      </span>
+    </div>
+  );
   const addInputs = (
     <>
       {TOUCH && <input ref={camInput} type="file" accept="image/*" capture="environment" hidden disabled={busy}
@@ -456,83 +505,30 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false); }}
           onDrop={onDropFiles}>
           {dropping && <div className="drop-overlay"><div>Drop to add pages<br /><span className="muted small">photos or a PDF</span></div></div>}
-          <div className="panel-head">
-            <h2>Pages</h2>
-            {picked.size > 0 ? (
-              <span className="picked-bar">
-                <span className="small">{picked.size} selected</span>
-                <button className="btn btn-gray btn-sm" disabled={busy} aria-haspopup="menu"
-                  onClick={(e) => {
-                    const r = e.currentTarget.getBoundingClientRect();
-                    openMenu(r.left, r.bottom + 4, doc.pages.filter((q) => picked.has(q.id)).map((q) => q.id));
-                  }}>
-                  Actions
-                </button>
-                <button className="btn btn-icon btn-sm btn-plain" onClick={clearPicked} aria-label="Clear selection" title="Clear selection (Esc)"><X /></button>
-              </span>
-            ) : (
-              <span className="picked-bar">
-                <span className="muted small">{doc.pages.length}</span>
-                {doc.pages.length >= 2 && (
-                  <button className="btn btn-icon btn-sm btn-plain" disabled={busy} aria-haspopup="menu" aria-label="More page actions"
-                    title="Sort the pages with AI, or fix their order"
-                    onClick={(e) => {
-                      const r = e.currentTarget.getBoundingClientRect();
-                      setPagesMenu({ x: r.left, y: r.bottom + 4 });
-                    }}>
-                    <Ellipsis />
-                  </button>
-                )}
-              </span>
-            )}
-          </div>
+          {picked.size > 0 ? (
+            <div className="panel-head"><h2>Pages</h2><span className="picked-bar">
+              <span className="small">{picked.size} selected</span>
+              <button className="btn btn-gray btn-sm" disabled={busy} aria-haspopup="menu"
+                onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); openMenu(r.left, r.bottom + 4, doc.pages.filter((q) => picked.has(q.id)).map((q) => q.id)); }}>Actions</button>
+              <button className="btn btn-icon btn-sm btn-plain" onClick={clearPicked} aria-label="Clear selection" title="Clear selection (Esc)"><X /></button>
+            </span></div>
+          ) : pagesHead}
           {addInputs}
           {uploading && (
             <ProgressCard title="Uploading photos" detail={`${uploading.done} of ${uploading.total} done`}
               percent={Math.round(100 * uploading.done / Math.max(1, uploading.total))} />
           )}
-          {doc.pages.length === 0 && (
-            <div className="empty-state">
-              <Camera />
-              <p>Take a photo of each page, or choose photos you already have.</p>
-            </div>
-          )}
-          {(
-            <div className="page-grid">
-              {doc.pages.map((p, i) => (
-                <button
-                  key={p.id}
-                  className={`page-thumb${p.id === selected ? " selected" : ""}${picked.has(p.id) ? " picked" : ""}`}
-                  onClick={(e) => clickThumb(e, p)}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    openMenu(e.clientX, e.clientY, targets(p));
-                  }}
-                  aria-pressed={picked.has(p.id) || undefined}
-                  aria-current={p.id === selected ? "true" : undefined}
-                  onKeyDown={(e) => {
-                    if ((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu") {
-                      e.preventDefault();
-                      const r = e.currentTarget.getBoundingClientRect();
-                      openMenu(r.right, r.top, targets(p));
-                    } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowLeft")) { e.preventDefault(); move(i, i - 1); }
-                    else if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowRight")) { e.preventDefault(); move(i, i + 1); }
-                  }}
-                  draggable={!busy}
-                  onDragStart={() => (dragFrom.current = i)}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={() => dragFrom.current !== null && move(dragFrom.current, i)}
-                  aria-label={`Page ${i + 1}${translatedPage(tstat[p.id]) ? ", translated" : ""}${hardToRead(tstat[p.id]) ? ", hard to read" : ""}`}
-                >
-                  <img src={previewUrl(id, p, 300)} alt="" loading="lazy" />
-                  <span className="num">{i + 1}</span>
-                  {translatedPage(tstat[p.id]) && <span className="tick" title="Translated"><Check /></span>}
-                  {hardToRead(tstat[p.id]) && <span className="warn-mark" title="Hard to read: some lines are left as photographed"><TriangleAlert /></span>}
-                </button>
-              ))}
-              {addTile}
-            </div>
-          )}
+          <div className="page-grid">
+            {doc.pages.map((p, i) => thumbBtn(p, i, <>
+              <img src={previewUrl(id, p, 300)} alt="" loading="lazy" />
+              <span className="num">{i + 1}</span>
+              <span className="tstrip">
+                <span className={`tl ${scanFix(p) ? "fix" : "ok"}`} title={scanFix(p) ? scanWhy() : "Scan looks fine"}><i />{scanFix(p) ? "Fix scan" : "Scan ok"}</span>
+                <span className={`tl ${translatedPage(tstat[p.id]) ? "ok" : "none"}`}><i />{translatedPage(tstat[p.id]) ? "Translated" : "Not yet"}</span>
+              </span>
+            </>))}
+            {addTile}
+          </div>
         </aside>
 
         {/* Page: the selected page, large, with page navigation underneath */}
@@ -625,7 +621,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                 )}
               </div>
               {group === "fix" && (
-                <PageTools filter={page.filter} busy={!!busy}
+                <PageTools filter={page.filter} index={index} count={doc.pages.length} busy={!!busy}
                   onFilter={(filter) => updatePage(page, { filter })}
                   onDetect={() => run(async () => {
                     const saved = await api.autodetect(id, page.id);
@@ -633,6 +629,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
                   })}
                   onFull={() => updatePage(page, { corners: FULL })}
                   onRotate={(turns) => updatePage(page, { rotation: (page.rotation + 360 + 90 * turns) % 360 })}
+                  onMove={(to) => move(index, to)}
                   onDelete={() => removePage(page)} />
               )}
               <nav className="pager" aria-label="Page navigation">
