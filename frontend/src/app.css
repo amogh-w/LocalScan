@@ -809,3 +809,13 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .tile-foot .btn.tile-cta { min-height: 2.75rem; }
 .tile-thumb { height: 280px; }
 .tile-actions .btn { width: 2.25rem; height: 2.25rem; min-height: 0; }
+
+/* Tiles, one rhythm: every tile is the same height of parts (paper, 2-line title, meta, footer of one height and one shape) */
+.tile-no-pages { background: transparent; border-radius: 0; align-self: stretch; }
+.tile-no-pages .tile-thumb { height: 280px; box-shadow: none; background: transparent; border: 2px dashed var(--ctp-surface1); }
+.tile-title { min-height: 2.4em; }
+.tile-foot .btn, .tile-foot .pdf-links.cols .btn { border-radius: var(--r-ctl); min-height: 3.25rem; }
+.tile-foot .pdf-links.cols .btn { padding: 6px 4px; }
+.tile-foot .btn.tile-cta { background: color-mix(in srgb, var(--accent) 16%, var(--ctp-surface0)); color: var(--accent-ink); font-size: 0.9375rem; font-weight: 700; }
+.tile-foot { margin-top: auto; }
+@media (max-width: 560px) { .tile-no-pages .tile-thumb { height: 240px; } }
