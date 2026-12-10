@@ -819,3 +819,9 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .tile-foot .btn.tile-cta { background: color-mix(in srgb, var(--accent) 16%, var(--ctp-surface0)); color: var(--accent-ink); font-size: 0.9375rem; font-weight: 700; }
 .tile-foot { margin-top: auto; }
 @media (max-width: 560px) { .tile-no-pages .tile-thumb { height: 240px; } }
+
+/* Tile footers: one box. The trio and the single next step have the same height, corners and footer size. */
+.tile-foot { box-sizing: border-box; height: 4.25rem; padding: 8px 0 0; display: flex; }
+.tile-foot > *, .tile-foot .pdf-links { flex: 1; min-width: 0; }
+.tile-foot .btn, .tile-foot .pdf-links.cols .btn, .tile-foot .btn.tile-cta { height: 3.25rem; min-height: 3.25rem; max-height: 3.25rem; border-radius: var(--r-ctl); padding-block: 0; }
+.tile-body { min-height: 6.75rem; }
