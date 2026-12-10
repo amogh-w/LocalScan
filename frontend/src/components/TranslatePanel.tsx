@@ -73,11 +73,18 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
   const thisDone = fullyTranslated(stat);
   const anyDone = doc.pages.some((p) => (tstat[p.id]?.done ?? 0) > 0);
 
+  const progress = () => {
+    const pr = doc.progress;
+    if (!pr) return <ProgressCard title={doc.status === "queued" ? "Waiting for its turn" : "Starting"}
+      detail={doc.status === "queued" ? "Another document is being processed first" : undefined} />;
+    return <ProgressCard title={pr.step} detail={pr.detail} percent={pr.percent}
+      step={pr.stage ? `Step ${pr.stage} of ${pr.stages}` : undefined} elapsed={pr.elapsed} />;
+  };
   return (
     <section className="opt-group">
       <div className="opt-head">
         <h3 className="with-icon"><Languages /> Translate</h3>
-        <TranslateBadge doc={doc} done={doneCount} working={busy} />
+        {!busy && <TranslateBadge doc={doc} done={doneCount} working={busy} />}
         <button className="btn btn-icon btn-sm btn-plain ml-auto" aria-haspopup="menu" aria-label="More translation actions"
           title="Copy the text, translate again, or remove translations"
           onClick={(e) => {
@@ -88,14 +95,7 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
         </button>
       </div>
       {doc.status === "error" && <p className="error small">{doc.error}</p>}
-      {busy ? (doc.progress ? (
-        <ProgressCard title={doc.progress.step} detail={doc.progress.detail} percent={doc.progress.percent}
-          step={doc.progress.stage ? `Step ${doc.progress.stage} of ${doc.progress.stages}` : undefined}
-          elapsed={doc.progress.elapsed} />
-      ) : (
-        <ProgressCard title={doc.status === "queued" ? "Waiting for its turn" : "Starting"}
-          detail={doc.status === "queued" ? "Another document is being processed first" : undefined} />
-      )) : (
+      {busy ? progress() : (
         <div className="bar" role="progressbar" aria-label="Translated pages" aria-valuemin={0} aria-valuemax={doc.pages.length} aria-valuenow={doneCount}>
           <i style={{ "--v": doc.pages.length ? doneCount / doc.pages.length : 0 } as React.CSSProperties} />
         </div>
