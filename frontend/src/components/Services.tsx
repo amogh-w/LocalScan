@@ -94,7 +94,7 @@ export default function Services({ onError }: { onError: (message: string | null
       <p className="muted small">
         Nothing here starts by itself. Start what you need: translating needs Ollama, and reading pages needs the OCR engine chosen above.
       </p>
-      {list === null ? <p className="muted">Loading…</p> : list.map((s) => {
+      {list === null ? [0, 1, 2].map((i) => <div key={i} className="skel service-skel" aria-hidden="true" />) : list.map((s) => {
         const c = checkOf(s.id, health);
         const color = STATE[s.state].color;
         return (
@@ -133,10 +133,10 @@ export default function Services({ onError }: { onError: (message: string | null
           </div>
         );
       })}
-      <button className="btn btn-gray btn-sm self-start" onClick={check} disabled={checking}>
+      {list !== null && <button className="btn btn-gray btn-sm self-start" onClick={check} disabled={checking}>
         <RefreshCw className={checking ? "spin" : undefined} />
         {checking ? "Checking…" : "Check again"}
-      </button>
+      </button>}
     </section>
   );
 }

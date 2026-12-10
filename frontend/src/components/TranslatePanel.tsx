@@ -139,7 +139,7 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onGoTo, 
               <AsyncButton className={`btn btn-sm ${thisDone ? "btn-gray" : "btn-tinted"}`} disabled={busy}
                 icon={thisDone ? <RefreshCw /> : <Languages />} onClick={() => onTranslatePage(page, thisDone)}
                 title={thisDone ? "Translate this page again" : "Translate only this page"}>
-                {thisDone ? "Translate again" : "Translate this page"}
+                {thisDone ? "Redo this page" : "Translate this page"}
               </AsyncButton>
               <button type="button" className="btn btn-sm btn-gray" disabled={!stat?.done}
                 title="Copy this page's translated text" onClick={() => copyText(() => api.pageText(doc.id, page.id), `page ${index + 1}`)}>

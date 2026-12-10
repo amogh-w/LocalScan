@@ -41,7 +41,7 @@ export default function EnginePills() {
       {pills.map((p) => {
         const wait = !p.ok && starting.has(p.id);
         return (
-          <span key={p.id} className={`engine-pill${p.ok ? " ok" : wait ? " wait" : ""}`} title={p.detail}>
+          <span key={p.id} className={`engine-pill${p.ok ? " ok" : wait ? " wait" : ""}`} title={`${p.id === "ollama" ? "Translates your pages and powers chat and naming" : "Reads the text on your pages"}. ${p.detail}`}>
             <span className="eng-dot" aria-hidden="true" />
             <span className="eng-name">{p.name}</span>
             <span className="eng-state">{p.ok ? "ready" : wait ? "starting..." : "off"}</span>

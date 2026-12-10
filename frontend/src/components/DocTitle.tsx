@@ -24,7 +24,7 @@ export default function DocTitle({ doc, onChange, onError }: Props) {
     <div className="doc-title">
       <div className="doc-title-row">
         <NameEditor value={doc.name} onSave={rename} label="Document name" />
-        <AiRenameButton ai={ai} doc={doc} />
+        <AiRenameButton ai={ai} doc={doc} labelled />
       </div>
       <AiSuggestion ai={ai} />
     </div>

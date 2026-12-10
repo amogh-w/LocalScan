@@ -136,6 +136,11 @@ export default function ChatPage({ docId }: { docId?: string }) {
                   ? `Answers come only from ${chosen.length === 1 ? "this document" : `these ${chosen.length} documents`}.`
                   : "Choose one or more documents below, then ask. Answers come only from them."}
               </p>
+              {chosen.length === 0 && (
+                <button type="button" className="btn btn-filled" onClick={() => (setQuery(""), setPicking(true))}>
+                  <Plus /> Choose documents
+                </button>
+              )}
               {chosen.length > 0 && (
                 <div className="chat-examples">
                   {EXAMPLES.map((q) => (

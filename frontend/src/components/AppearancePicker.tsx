@@ -58,24 +58,24 @@ export default function AppearancePicker() {
         ))}
       </div>
 
-      <h3 id="accent-label" className="sub-head">Accent</h3>
-      <div className="swatches" role="radiogroup" aria-labelledby="accent-label">
-        {ACCENTS.map((a) => (
-          <button
-            key={a}
-            role="radio"
-            aria-checked={theme.accent === a}
-            aria-label={a}
-            title={a}
-            className="swatch"
-            style={css({ "--sw": `var(--ctp-${a})` })}
-            onClick={() => setTheme({ accent: a })}
-          />
-        ))}
-      </div>
-      <p className="accent-name">
-        <b>{theme.accent}</b> is used for buttons, the crop frame and progress.
-      </p>
+      <details className="accent-details">
+        <summary id="accent-label" className="sub-head">Accent: <b>{theme.accent}</b></summary>
+        <div className="swatches" role="radiogroup" aria-labelledby="accent-label">
+          {ACCENTS.map((a) => (
+            <button
+              key={a}
+              role="radio"
+              aria-checked={theme.accent === a}
+              aria-label={a}
+              title={a}
+              className="swatch"
+              style={css({ "--sw": `var(--ctp-${a})` })}
+              onClick={() => setTheme({ accent: a })}
+            />
+          ))}
+        </div>
+        <p className="accent-name">Used for buttons, the crop frame and progress.</p>
+      </details>
 
       <h3 className="sub-head">Corner radius</h3>
       <Seg className="seg-fill" label="Corner radius" value={theme.radius} onChange={(radius) => setTheme({ radius })}

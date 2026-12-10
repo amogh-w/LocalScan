@@ -1,9 +1,9 @@
 import QRCode from "qrcode";
 import {
-  Camera, FileText, Files, Folder, FolderInput, Inbox, Languages, Menu, MessageSquare, Pencil, Plus, RotateCcw, Settings, Smartphone, Sparkles, Square,
+  Camera, FileText, FileUp, Files, Folder, FolderInput, Inbox, Languages, Menu, MessageSquare, Pencil, Plus, RotateCcw, Settings, Smartphone, Sparkles, Square,
   Search, SquareCheck, Tag as TagIcon, Trash2, X, CircleX,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, flattenFolders, previewUrl, type Doc, type Folder as FolderT, type LibraryView, type SearchHit, type Tag } from "../api";
 import { AiRenameButton, AiSuggestion, useAiRename } from "../components/AiRename";
 import NameEditor from "../components/NameEditor";
@@ -21,6 +21,8 @@ function inView(d: Doc, v: LibraryView) {
   if (v.kind === "tag") return d.tags.some((t) => t.id === v.id);
   return true;
 }
+
+const CASE_COLORS = ["peach", "teal", "blue", "green"];
 
 export default function Library({ view }: { view: LibraryView }) {
   const [docs, setDocs] = useState<Doc[] | null>(null);
@@ -84,7 +86,12 @@ export default function Library({ view }: { view: LibraryView }) {
     });
   }, []);
 
-  const shown = useMemo(() => (view.kind === "trash" ? trashed : (docs ?? []).filter((d) => inView(d, view))), [docs, trashed, view]);
+  // Scans with pages come first; drafts with no pages yet go to the end so the first row is real documents.
+  const shown = useMemo(() => {
+    if (view.kind === "trash") return trashed;
+    const list = (docs ?? []).filter((d) => inView(d, view));
+    return [...list.filter((d) => d.pages.length), ...list.filter((d) => !d.pages.length)];
+  }, [docs, trashed, view]);
   const folderName = useMemo(() => new Map(folders.map((f) => [f.id, f.name])), [folders]);
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -102,6 +109,24 @@ export default function Library({ view }: { view: LibraryView }) {
     if (view.kind === "tag") await api.setDocTags(doc.id, [view.id]);
     location.hash = `#/doc/${doc.id}`;
   };
+
+  const pdfInput = useRef<HTMLInputElement>(null);
+  const importHere = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const doc = await api.createDoc();
+      if (view.kind === "folder") await api.moveDoc(doc.id, view.id);
+      await api.importPdf(doc.id, file);
+      location.hash = `#/doc/${doc.id}`;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const [chatCount, setChatCount] = useState<number | null>(null);
+  useEffect(() => {
+    api.listChats().then((c) => setChatCount(c.length)).catch(() => setChatCount(null));
+  }, []);
+  const recent = useMemo(() => (docs ?? []).filter((d) => d.pages.length).sort((x, y) => y.created - x.created).slice(0, 8), [docs]);
 
   const ids = [...selected];
   const toggle = (id: string) =>
@@ -126,11 +151,11 @@ export default function Library({ view }: { view: LibraryView }) {
           <Menu />
         </button>
         <h1>Local Scan</h1>
-        <a className="btn btn-icon btn-plain" href="#/chat" aria-label="Chat with documents" title="Chat with documents">
-          <MessageSquare />
+        <a className="btn btn-plain" href="#/chat" title="Chat with documents">
+          <MessageSquare /> <span className="bar-label">Chat</span>
         </a>
-        <a className="btn btn-icon btn-plain" href="#/settings" aria-label="Settings" title="Settings">
-          <Settings />
+        <a className="btn btn-plain" href="#/settings" title="Settings">
+          <Settings /> <span className="bar-label">Settings</span>
         </a>
       </header>
 
@@ -164,6 +189,10 @@ export default function Library({ view }: { view: LibraryView }) {
                 <input className="field" type="search" value={query} onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Escape" && setQuery("")}
                   placeholder="Search the text of your documents" aria-label="Search the text of your documents" maxLength={200} />
+                {query && (
+                  <button type="button" className="btn btn-icon btn-plain btn-sm search-clear" onClick={() => setQuery("")}
+                    aria-label="Clear search" title="Clear search"><X /></button>
+                )}
               </div>
             )}
             {view.kind === "trash" ? (
@@ -175,13 +204,56 @@ export default function Library({ view }: { view: LibraryView }) {
                 Empty trash
               </AsyncButton>
             ) : (
-              <AsyncButton className="btn btn-filled" onClick={newScan} icon={<Plus />}>
-                New scan
-              </AsyncButton>
+              view.kind !== "all" && (
+                <AsyncButton className="btn btn-filled" onClick={newScan} icon={<Plus />}>
+                  New scan
+                </AsyncButton>
+              )
             )}
           </div>
 
           {error && <div className="alert tone-danger" role="alert"><CircleX className="size-5 shrink-0" />{error}</div>}
+          {view.kind === "all" && !searching && (
+            <>
+              <div className="lib-actions">
+                <AsyncButton className="btn btn-filled lib-scan" onClick={newScan} icon={<Camera />}>Scan a letter</AsyncButton>
+                <button type="button" className="btn btn-gray" onClick={() => pdfInput.current?.click()}><FileUp /> Import PDF</button>
+                <a className="btn btn-gray" href="#/chat"><MessageSquare /> Ask your documents</a>
+                <input ref={pdfInput} type="file" accept="application/pdf" hidden
+                  onChange={(e) => (importHere(e.target.files?.[0]), (e.target.value = ""))} />
+              </div>
+              {recent.length > 0 && (
+                <section aria-label="Recent scans">
+                  <h2 className="lib-sub">Recent scans</h2>
+                  <ul className="recent">
+                    {recent.map((d) => (
+                      <li key={d.id}>
+                        <a className="recent-item" href={`#/doc/${d.id}`} title={d.name}>
+                          <span className="stack"><img src={previewUrl(d.id, d.pages[0], 400)} alt="" loading="lazy" draggable={false} /></span>
+                          <span className="recent-name">{d.name}</span>
+                          <span className={`dot-state s-${d.status}`}>{d.status === "done" ? "Translated" : d.status === "error" ? "Needs a look" : d.status === "draft" ? "Ready to translate" : "In progress"}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <section aria-label="Your case">
+                <h2 className="lib-sub">Your case</h2>
+                <ul className="case-row">
+                  {folders.filter((f) => !f.parent_id).slice(0, 4).map((f, i) => (
+                    <li key={f.id}>
+                      <a className="case-item" style={{ "--c": `var(--ctp-${CASE_COLORS[i % CASE_COLORS.length]})` } as React.CSSProperties} href={`#/folder/${f.id}`}>
+                        <Folder /><span>{f.name}</span><b>{f.count}</b>
+                      </a>
+                    </li>
+                  ))}
+                  <li><a className="case-item" style={{ "--c": "var(--ctp-mauve)" } as React.CSSProperties} href="#/chat"><MessageSquare /><span>Saved chats</span><b>{chatCount ?? ""}</b></a></li>
+                  <li><a className="case-item" style={{ "--c": "var(--ctp-overlay1)" } as React.CSSProperties} href="#/trash"><Trash2 /><span>Trash</span><b>{trashed.length}</b></a></li>
+                </ul>
+              </section>
+            </>
+          )}
           {view.kind === "trash" && shown.length > 0 && (
             <p className="muted small">Documents in the trash are deleted for good after 30 days.</p>
           )}
@@ -360,7 +432,7 @@ function DocCard({ doc: d, folderName, selected, selecting, onToggle, dragIds, o
     : null;
 
   return (
-    <li className={`tile card${selected ? " selected" : ""}${selecting ? " selecting" : ""}`}
+    <li className={`tile card${first ? "" : " tile-no-pages"}${selected ? " selected" : ""}${selecting ? " selecting" : ""}`}
       draggable={!renaming}
       onDragStart={(e) => {
         e.dataTransfer.setData(DOC_DRAG_TYPE, JSON.stringify(dragIds));

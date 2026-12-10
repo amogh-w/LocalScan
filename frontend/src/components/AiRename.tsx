@@ -34,12 +34,13 @@ export function useAiRename(doc: Doc, onChange: (doc: Doc) => void, onError: (me
 
 type AiRename = ReturnType<typeof useAiRename>;
 
-export function AiRenameButton({ ai, doc }: { ai: AiRename; doc: Doc }) {
+export function AiRenameButton({ ai, doc, labelled = false }: { ai: AiRename; doc: Doc; labelled?: boolean }) {
   const ready = doc.pages.length > 0;
   return (
-    <button className="btn btn-icon btn-sm btn-gray text-accent" onClick={ai.suggest} disabled={ai.thinking || !ready}
+    <button className={`btn btn-sm btn-gray text-accent-ink${labelled ? "" : " btn-icon"}`} onClick={ai.suggest} disabled={ai.thinking || !ready}
       aria-label="Suggest a name with AI" title={ready ? "Suggest a name with AI" : "Add a page first"}>
       {ai.thinking ? <LoaderCircle className="spin" /> : <Sparkles />}
+      {labelled && <span className="bar-label">Suggest name</span>}
     </button>
   );
 }
