@@ -862,3 +862,9 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .recent-item { gap: 14px; }
 .recent-item .dot-state { margin-top: 2px; }
 .lib-sub + .recent { margin-top: 0; }
+
+/* The fan on hover stays inside the gap, and the hovered scan sits above its neighbours */
+.recent li { position: relative; }
+.recent li:hover, .recent li:focus-within { z-index: 2; }
+.recent-item:hover .behind.b1 { transform: rotate(-5deg) translate(-4px, 2px); }
+.recent-item:hover .behind.b2 { transform: rotate(4.5deg) translate(4px, 1px); }
