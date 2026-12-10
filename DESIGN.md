@@ -156,7 +156,7 @@ Catppuccin on three tonal layers, with the lavender accent doing one job.
 
 ## Typography
 
-**Display, Body and Label Font:** the platform system sans (`ui-sans-serif, system-ui, "Segoe UI", sans-serif`). No webfonts, because the app works offline.
+**Display font:** Bricolage Grotesque Variable (`--display`), bundled with the app so it works offline, at weight 700 to 800 with tight tracking, for the wordmark, view titles, section labels, scan button, tile titles and counts. **Body and label font:** the platform system sans. The kit decides colour only; type, shape, scale and motion are Local Scan's own.
 
 **Character:** a bold humanist system voice: tight tracking on large titles, 600 to 700 weights for anything that names a thing, 400 only for running text. A user text-size multiplier (`--ts`, Settings > Appearance) scales the kit's px scale, so use rem or the kit's type classes, not fixed px, for new text.
 
@@ -194,7 +194,7 @@ Tonal layering. Mantle, then base, then surface0 carry all depth. The only shado
 
 ## Shapes
 
-Soft and large. Controls are 12px (`--r-ctl`), cards 20px (`--r-card`), sheets and modals 28px (`--r-sheet`). All three scale with the user's radius setting (`--r-scale`). Badges, chips and dots are fully round.
+Paper is sharp, the case is round. Page thumbnails and sheets have a 3px corner (`--r-paper`) and a real drop shadow; buttons and search are pills; compartments, cards and the Scan button are 22px (`--r-card`); sheets and modals 30px. The Scan button carries scanner crop marks in two corners that move apart on hover. Tokens are Local Scan's own and still scale with the radius setting. All three scale with the user's radius setting (`--r-scale`). Badges, chips and dots are fully round.
 
 The signature is the **case tab**: a compartment has a 4px top-left corner and 12px on the others, and a small rounded tab (44% width, 10px high, 8px top radius) rises above its top-left edge, like a folder or the pocket of a briefcase. Tab and body share the same tint and border.
 

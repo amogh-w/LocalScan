@@ -682,3 +682,118 @@ code { white-space: nowrap; }
 .pills-inline { display: none; }
 @media (max-width: 600px) { .pills-inline { display: block; } .pills-inline .eng-name, .pills-inline .eng-state { display: inline; } }
 .recent-name { overflow-wrap: anywhere; min-width: 0; }
+
+/* =====================================================================================================
+   The bold pass. The kit decides colour only; type, shape, scale and motion belong to Local Scan.
+   Paper is sharp, the case is round: sheets and thumbnails have 3px corners, controls are pills, the case is 22px.
+   Display type is Bricolage Grotesque (bundled, offline); running text stays on the system sans.
+   ===================================================================================================== */
+:root {
+  --display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --r-ctl: calc(14px * var(--r-scale));
+  --r-card: calc(22px * var(--r-scale));
+  --r-sheet: calc(30px * var(--r-scale));
+  --r-paper: 3px;
+  --paper-shadow: 0 1px 1px color-mix(in srgb, var(--ctp-crust) 40%, transparent), 0 8px 18px -6px color-mix(in srgb, var(--ctp-crust) 60%, transparent);
+}
+h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: var(--display); font-variation-settings: "opsz" 48; }
+.btn { border-radius: 999px; }
+.btn-icon { border-radius: 50%; }
+.field:not(textarea) { border-radius: 999px; padding-inline: 1.1rem; }
+.lib-search .field { padding-left: 2.6rem; }
+
+/* App bar: a wordmark with a scanner's crop marks */
+.app-bar { border-bottom: 0; background: var(--ctp-mantle); padding-block: 14px; }
+.app-bar h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.035em; display: flex; align-items: center; gap: 10px; }
+.lib-screen .app-bar h1::before { content: ""; flex: none;   background:
+    linear-gradient(var(--accent), var(--accent)) top left / 7px 2.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top left / 2.5px 7px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 7px 2.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) top right / 2.5px 7px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / 7px 2.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom left / 2.5px 7px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 7px 2.5px no-repeat,
+    linear-gradient(var(--accent), var(--accent)) bottom right / 2.5px 7px no-repeat;
+  border-radius: 0; width: 1.4rem; height: 1.4rem; }
+
+/* Library: the case is open on the desk, no card around the sidebar */
+.lib-side { background: transparent; padding: 4px 0 4px 4px; }
+.lib-title { font-size: clamp(2.25rem, 4.2vw, 3.5rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.lib-title svg { display: none; }
+.lib-title .muted { font-family: var(--display); font-size: 1.125rem; font-weight: 700; letter-spacing: 0; margin-left: 4px; align-self: flex-start; padding: 0.35rem 0.7rem; border-radius: 999px; background: var(--ctp-surface0); color: var(--ctp-text); }
+.lib-head { align-items: flex-end; margin-top: 4px; }
+.lib-main { gap: 22px; }
+
+/* Scan a letter: the viewfinder */
+.lib-actions { gap: 12px; align-items: stretch; }
+.lib-actions .btn-gray { min-height: 3.75rem; font-size: 1rem; }
+.lib-scan { --c: var(--ctp-crust); position: relative; flex: 3 1 22rem; min-height: 10rem !important; border-radius: var(--r-card);
+  flex-direction: row; justify-content: flex-start; gap: 20px; padding: 0 2.25rem !important;
+  font-family: var(--display); font-size: clamp(2rem, 3.4vw, 2.75rem); font-weight: 800; letter-spacing: -0.035em; overflow: hidden; }
+.lib-scan svg { width: 3.25rem; height: 3.25rem; stroke-width: 1.6; flex: none; }
+.lib-scan::before, .lib-scan::after { content: ""; position: absolute; width: 26px; height: 26px; border: 3px solid color-mix(in srgb, var(--c) 70%, transparent); pointer-events: none;
+  transition: transform 0.2s var(--ease), opacity 0.2s var(--ease); }
+.lib-scan::before { top: 14px; left: 14px; border-right: 0; border-bottom: 0; border-top-left-radius: 10px; }
+.lib-scan::after { bottom: 14px; right: 14px; border-left: 0; border-top: 0; border-bottom-right-radius: 10px; }
+.lib-scan:hover::before { transform: translate(-3px, -3px); }
+.lib-scan:hover::after { transform: translate(3px, 3px); }
+.lib-actions .btn-gray { flex: 1 1 11rem; flex-direction: column; justify-content: center; gap: 8px; border-radius: var(--r-card); font-family: var(--display); font-size: 1.125rem; font-weight: 700; }
+.lib-actions .btn-gray svg { width: 1.5rem; height: 1.5rem; }
+
+/* Section headings: a display label with a rule running out to the edge */
+.lib-sub { display: flex; align-items: center; gap: 14px; margin: 12px 0 0; font-family: var(--display); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.025em; color: var(--ctp-text); }
+.lib-sub::after { content: ""; flex: 1; height: 2px; border-radius: 1px; background: var(--ctp-surface0); }
+
+/* Recent scans: real sheets, big, fanned */
+.recent { gap: 26px; padding: 18px 14px 20px; margin-top: 0; }
+.recent-item { width: 230px; grid-template-rows: 320px auto auto; gap: 10px; padding-top: 0; }
+.recent-item .stack::before, .recent-item .stack::after { border-radius: var(--r-paper); inset: 0; box-shadow: var(--paper-shadow); transition: transform 0.26s var(--ease); }
+.recent-item .stack::before { background: var(--ctp-surface1); transform: rotate(-3.5deg) translate(-4px, 2px); }
+.recent-item .stack::after { background: var(--ctp-surface2); transform: rotate(2.5deg) translate(4px, 1px); }
+.recent-item img { height: 320px; border-radius: var(--r-paper); box-shadow: var(--paper-shadow); transition: transform 0.26s var(--ease); }
+.recent-item:hover img { transform: translateY(-6px) rotate(-0.8deg); }
+.recent-item:hover .stack::before { transform: rotate(-6deg) translate(-9px, 2px); }
+.recent-item:hover .stack::after { transform: rotate(5deg) translate(9px, 1px); }
+.recent-name { font-family: var(--display); font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+
+/* Compartments: tall folders with a big tab and a big count */
+.case-row { gap: 30px 16px; margin-top: 26px; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
+.case-item { min-height: 6.5rem; padding: 0 20px; align-items: flex-end; padding-bottom: 16px; border-radius: 6px var(--r-card) var(--r-card) var(--r-card); border-width: 1.5px;
+  background: color-mix(in srgb, var(--c) 16%, var(--ctp-base)); font-family: var(--display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+.case-item::before { top: -15px; width: 46%; height: 16px; border-radius: 12px 12px 0 0; background: color-mix(in srgb, var(--c) 16%, var(--ctp-base)); border-width: 1.5px; }
+.case-item svg { position: absolute; top: 14px; left: 20px; width: 1.5rem; height: 1.5rem; }
+.case-item b { position: absolute; top: 8px; right: 18px; margin: 0; font-family: var(--display); font-size: 2.25rem; font-weight: 800; letter-spacing: -0.04em; color: var(--c); }
+
+/* Tiles: paper first, the card is only the folder it sits in */
+.doc-grid { gap: 22px 18px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.tile { border-width: 0; background: transparent; box-shadow: none; overflow: visible; }
+.tile-thumb { height: 300px; border-radius: var(--r-paper); background: var(--ctp-surface0); box-shadow: var(--paper-shadow); overflow: hidden; transition: transform 0.26s var(--ease); }
+.tile:hover .tile-thumb { transform: translateY(-4px); }
+.tile.selected .tile-thumb { outline: 3px solid var(--accent); outline-offset: 3px; }
+.tile-body { padding: 14px 2px 2px; }
+.tile-title { font-family: var(--display); font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+.tile-foot { padding: 8px 0 0; }
+.tile-no-pages { background: var(--ctp-base); border-radius: var(--r-card); }
+.tile-no-pages .tile-thumb { box-shadow: none; }
+
+@media (max-width: 560px) {
+  .recent-item { width: 170px; grid-template-rows: 236px auto auto; }
+  .recent-item img { height: 236px; }
+  .lib-scan { min-height: 8rem !important; padding: 0 1.5rem !important; }
+  .lib-scan svg { width: 2.5rem; height: 2.5rem; }
+  .tile-thumb { height: 240px; }
+  .lib-actions .btn-gray { flex: 1 1 8rem; flex-direction: row; min-height: 3.25rem; font-size: 0.9375rem; border-radius: 999px; }
+}
+@media (prefers-reduced-motion: reduce) { .recent-item:hover img, .tile:hover .tile-thumb { transform: none; } }
+
+/* Bold pass on the other screens */
+.chat-title { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 800; letter-spacing: -0.035em; }
+.chat-recent { width: 100%; gap: 26px 24px; }
+.chat-recent .recent-item { width: 150px; grid-template-rows: 200px auto; }
+.chat-recent .recent-item img { height: 200px; }
+.title-input, .doc-title h1, .doc-title-row h1 { font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; }
+.panel h2, .options-panel h2, .side-head, .page-panel h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; }
+.bar-title { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; font-size: 1.25rem; }
+.app-bar { background: var(--ctp-mantle); }
+@media (min-width: 601px) { .chat-title { text-wrap: nowrap; } }
+.card h2, .panel h2 { font-family: var(--display); font-size: 1.375rem; font-weight: 800; letter-spacing: -0.025em; }

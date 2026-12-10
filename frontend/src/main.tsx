@@ -4,6 +4,7 @@ import ChatPage from "./pages/ChatPage";
 import DocPage from "./pages/DocPage";
 import Library from "./pages/Library";
 import SettingsPage from "./pages/Settings";
+import "@fontsource-variable/bricolage-grotesque/wght.css";
 import "./app.css";
 import { initTheme } from "./theme";
 
