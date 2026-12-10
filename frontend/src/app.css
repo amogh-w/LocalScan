@@ -901,3 +901,13 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .case-item { border-radius: var(--r-card); }
 .case-row { margin-top: 14px; row-gap: 14px; }
 .case-item:hover, .case-item:focus-visible { border-color: var(--accent); }
+
+/* Scrollbars: thin, rounded, quiet until needed */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ctp-text) 22%, transparent) transparent; }
+*:hover { scrollbar-color: color-mix(in srgb, var(--ctp-text) 38%, transparent) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ctp-text) 22%, transparent); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ctp-text) 45%, transparent); background-clip: content-box; }
+::-webkit-scrollbar-button, ::-webkit-scrollbar-corner { display: none; width: 0; height: 0; }
+.recent { scrollbar-width: thin; }
