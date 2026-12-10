@@ -1085,3 +1085,9 @@ html, body { overscroll-behavior-y: none; }
 .page-tools .seg { flex: none; width: auto; }
 .page-tools .tool-row { flex-wrap: nowrap; gap: 4px; }
 @media (max-width: 999px) and (max-height: 520px) { .page-panel .page-tools { flex-direction: column; } .page-panel .page-tools .seg { width: 100%; } .page-panel .page-tools .tool-row { flex-wrap: wrap; } }
+
+/* Organize: folder and tags in one compact block, labels beside their controls */
+.organize.compact { gap: 8px; }
+.organize .org-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; }
+.organize .org-row .field-label { min-width: 2.75rem; }
+.organize .org-folder { width: 100%; min-height: 2.25rem; }

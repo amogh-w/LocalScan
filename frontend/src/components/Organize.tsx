@@ -97,24 +97,20 @@ export default function Organize({ doc, onChange, onError }: Props) {
   );
 
   return (
-    <section className="opt-group organize">
+    <section className="opt-group organize compact">
       <h3 className="with-icon"><FolderTree /> Organize</h3>
-
-      <div className="labelled-block">
+      <div className="org-row">
         <span className="field-label">Folder</span>
-        <button ref={folderBtn} type="button" className="btn btn-gray picker-btn" aria-haspopup="dialog" aria-expanded={open === "folder"}
+        <button ref={folderBtn} type="button" className="btn btn-gray btn-sm picker-btn org-folder" aria-haspopup="dialog" aria-expanded={open === "folder"}
           title="Choose the folder this document lives in" onClick={() => (setQuery(""), setOpen(open === "folder" ? null : "folder"))}>
           {here ? <FolderIcon /> : <Inbox />}
           <span className="picker-name">{here ? here.name : "Unfiled"}</span>
           <ChevronDown className="picker-caret" />
         </button>
-      </div>
-
-      <div className="labelled-block">
         <span className="field-label">Tags</span>
         <div className="tag-list">
-          {doc.tags.map((t) => (
-            <TagChip key={t.id} tag={t} onRemove={() => run(() => api.setDocTags(doc.id, current.filter((id) => id !== t.id)))} />
+          {doc.tags.map((x) => (
+            <TagChip key={x.id} tag={x} onRemove={() => run(() => api.setDocTags(doc.id, current.filter((id) => id !== x.id)))} />
           ))}
           <button ref={tagBtn} type="button" className="btn btn-sm btn-plain add-chip" aria-haspopup="dialog" aria-expanded={open === "tag"}
             title="Add or remove tags" onClick={() => (setQuery(""), setOpen(open === "tag" ? null : "tag"))}>
@@ -153,10 +149,10 @@ export default function Organize({ doc, onChange, onError }: Props) {
         <Popover anchor={tagBtn.current} onClose={close} label="Choose tags" width={300}>
           {search("Find or create a tag…")}
           <div className="pop-list" role="listbox" aria-label="Tags" aria-multiselectable="true">
-            {shownTags.map((t) => (
-              <button key={t.id} type="button" className="menu-item" role="option" aria-selected={current.includes(t.id)} onClick={() => toggleTag(t)}>
-                <span className="tag-dot" style={tone(t.color)} /><span className="ctx-label">{t.name}</span>
-                <span className="pop-count">{t.count ?? ""}</span>{current.includes(t.id) && <Check className="pop-check" />}
+            {shownTags.map((x) => (
+              <button key={x.id} type="button" className="menu-item" role="option" aria-selected={current.includes(x.id)} onClick={() => toggleTag(x)}>
+                <span className="tag-dot" style={tone(x.color)} /><span className="ctx-label">{x.name}</span>
+                <span className="pop-count">{x.count ?? ""}</span>{current.includes(x.id) && <Check className="pop-check" />}
               </button>
             ))}
             {!tags.length && !q && <p className="muted small pop-empty">No tags yet. Type a name to create the first one.</p>}
