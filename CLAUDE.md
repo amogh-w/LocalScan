@@ -254,13 +254,8 @@ for the Library and the document screen).
   labels never name a language. The stored kinds are `scan`, `translated` and `side_by_side`; the file
   names a viewer proposes come from `jobs.OUTPUTS`.
 
-**Look and theming: the cuppa-ui kit** (Tailwind v4 + Catppuccin, `frontend/ui/`, skill `cuppa:cuppa-ui`; follow its
-rules and its `references/checklist.md`). `ui/kit.css` + `ui/palette.css` are copies of the kit; do not edit them,
-put Local Scan specifics in `src/app.css` (imported by `main.tsx`, built by the `@tailwindcss/vite` plugin, so there is
-no separate CSS build). Use kit classes (`btn btn-filled|tinted|gray|plain|danger-tinted`, `btn-sm`, `btn-icon`, `card`,
-`field`, `chip`, `badge badge-tint`, `alert tone-*`, `seg` (`seg-fill` = full width), `btn-grid` (equal toolbar buttons that wrap), `menu`, `modal`, `tabbar`/`tab`, `side-item`) and kit tokens
-(`bg-base`, `var(--ctp-*)`, `--accent`, `--r-ctl|card|sheet`); never raw hex. Layers: page mantle, card base, control
-surface0. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabbar`).
+**Look and theming: the cuppa-ui kit decides colour only** (Tailwind v4 + Catppuccin, `frontend/ui/`, skill `cuppa:cuppa-ui`).
+Colour comes from the kit: `var(--ctp-*)`, `--accent`, `--accent-solid`, `--accent-ink`, `--muted`, the `--green|red|yellow-ink` text colours, the flavors and the theme switcher; never raw hex. **Type, shape, scale, layout and motion are Local Scan's own**: the display font (Bricolage Grotesque, bundled), the radii (`--r-ctl|card|sheet`, `--r-paper`, which still follow the radius setting), pills, paper shadows, the viewfinder Scan button and every hover effect live in `src/app.css` (the "bold pass" section at the end), and the design skills (Impeccable, Emil, Jakub) decide them, see `DESIGN.md`. `ui/kit.css` + `ui/palette.css` are copies of the kit; do not edit them, override in `src/app.css` (imported by `main.tsx`, built by the `@tailwindcss/vite` plugin, so there is no separate CSS build). Kit classes (`btn`, `card`, `field`, `chip`, `badge`, `alert`, `seg`, `btn-grid`, `menu`, `modal`, `tabbar`/`tab`, `side-item`) are a starting point, not a rule: restyle them here when the design asks. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabbar`).
 - `public/theme.js` (copy of `ui/theme.js`) sets flavor, accent and radius before first paint from the kit's
   localStorage keys `ui-flavor`, `ui-accent`, `ui-radius`; `src/theme.ts` and `AppearancePicker.tsx` write those keys and
   call the kit's `applyTheme()`. Never add a second switcher. Text size is ours (`localscan_text`, a multiplier `--ts` on
@@ -271,7 +266,7 @@ surface0. Names in `app.css` avoid the kit's (`app-bar`, `page-thumb`, `doc-tabb
   `ui/theme.js` and `ui/ui.js` to `public/`.
 - Icons: `lucide-react` in the screens; `public/icons.svg` (built by `npm run icons` from `ui/icons.txt`) only feeds
   `UI.confirm` / `UI.toast`, so add a name there when a confirm uses a new icon.
-- Motion is only transform and opacity, with the kit's three durations and `var(--ease)`.
+- Motion: prefer transform and opacity, honor `prefers-reduced-motion`, and keep it interruptible; the durations and curve are ours (`var(--ease)` is the default curve).
 - The QR code box carries the `latte` class so it stays scannable in every flavor.
 
 ## Data and caching
