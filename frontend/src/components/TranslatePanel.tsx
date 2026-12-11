@@ -1,11 +1,16 @@
 import { useState } from "react";
-import { Copy, Ellipsis, Languages, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
-import { api, type Doc, type Page, type PageTranslation } from "../api";
+import { Columns2, Copy, Ellipsis, ExternalLink, FileText, Languages, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
+import { api, fileUrl, type Doc, type Page, type PageTranslation } from "../api";
 import ContextMenu from "./ContextMenu";
 import ProgressCard from "./ProgressCard";
-import { AsyncButton, PdfLinks, StatusBadge } from "./common";
-import EnginePills from "./EnginePills";
+import { AsyncButton, StatusBadge } from "./common";
 import { ask, toast } from "./kit";
+
+/** The two PDFs that sit under the Translated one. */
+const OTHER_PDFS = [
+  { kind: "scan" as const, short: "Original", full: "Original PDF", icon: FileText },
+  { kind: "side_by_side" as const, short: "Side by side", full: "Side by side", icon: Columns2 },
+];
 
 interface Props {
   doc: Doc;
@@ -80,6 +85,17 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
     return <ProgressCard title={pr.step} detail={pr.detail} percent={pr.percent}
       step={pr.stage ? `Step ${pr.stage} of ${pr.stages}` : undefined} elapsed={pr.elapsed} />;
   };
+  const pageState = thisDone ? "Translated" : stat && stat.done > 0 ? "Partly translated" : "Not translated";
+  const pageAction = (cls: string) => page && (
+    <AsyncButton className={cls} icon={thisDone ? <RefreshCw /> : <Languages />}
+      title={thisDone ? "Translate this page again, replacing its translation" : "Translate only this page"}
+      onClick={async () => {
+        if (thisDone && !await ask({ title: `Translate page ${index + 1} again?`, text: "Its current translation is replaced.", ok: "Translate again", icon: "refresh-cw" })) return;
+        await onTranslatePage(page, thisDone);
+      }}>
+      {thisDone ? "Translate again" : "Translate this page"}
+    </AsyncButton>
+  );
   return (
     <section className="opt-group">
       <div className="opt-head">
@@ -110,33 +126,25 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
         </AsyncButton>
       )}
 
-      {!busy && <div className="engine-need"><EnginePills onlyOff /></div>}
-
-      {page && stat && hardToRead(stat) && (
-        <div className="alert tone-yellow small" role="note"><TriangleAlert /><span>{qualityNote(stat)}</span></div>
-      )}
-      {page && !busy && (
-        <div className="this-page">
-          <span className="small muted">
-            Page {index + 1}: <span className={`dot-state ${thisDone ? "s-done" : "s-off"}`}>
-              {thisDone ? "Translated" : stat && stat.done > 0 ? "Partly translated" : "Not translated"}
-            </span>
-          </span>
-          <AsyncButton className="btn btn-sm btn-plain" icon={thisDone ? <RefreshCw /> : <Languages />}
-            title={thisDone ? "Translate this page again, replacing its translation" : "Translate only this page"}
-            onClick={async () => {
-              if (thisDone && !await ask({ title: `Translate page ${index + 1} again?`, text: "Its current translation is replaced.", ok: "Translate again", icon: "refresh-cw" })) return;
-              await onTranslatePage(page, thisDone);
-            }}>
-            {thisDone ? "Translate again" : "Translate this page"}
-          </AsyncButton>
-        </div>
-      )}
 
       {doc.status === "done" ? (
         <div className="pdf-box result">
           <h3>Your PDFs are ready</h3>
-          <PdfLinks doc={doc} layout="stack" />
+          <a className="pdf-main" href={fileUrl(doc.id, "translated", true)} target="_blank" rel="noopener"
+            title="Translated PDF: opens in a new tab" aria-label="Translated PDF (opens in a new tab)">
+            <Languages aria-hidden="true" />
+            <span>Translated PDF</span>
+            <ExternalLink className="ext" aria-hidden="true" />
+          </a>
+          <div className="pdf-pair">
+            {OTHER_PDFS.map((p) => (
+              <a key={p.kind} href={fileUrl(doc.id, p.kind, true)} target="_blank" rel="noopener"
+                title={`${p.full}: opens in a new tab`} aria-label={`${p.full} (opens in a new tab)`}>
+                <p.icon aria-hidden="true" />
+                <span>{p.short}</span>
+              </a>
+            ))}
+          </div>
           <button type="button" className="btn btn-sm btn-plain self-start" disabled={!anyDone}
             onClick={() => copyText(() => api.docText(doc.id), "all pages")}><Copy /> Copy all text</button>
         </div>
@@ -145,6 +153,19 @@ export default function TranslatePanel({ doc, page, index, tstat, busy, onTransl
           {busy ? "You can leave this page. Translating keeps going and the PDFs appear here when it is done."
             : remaining > 0 ? (doc.pages.length === 1 ? "The three PDFs appear here when this page is translated." : `The three PDFs appear here when all ${doc.pages.length} pages are translated (${remaining} to go).`) : "Press Make the PDFs above to build them."}
         </p>
+      )}
+
+      {page && stat && hardToRead(stat) && (
+        <div className="alert tone-yellow small" role="note"><TriangleAlert /><span>{qualityNote(stat)}</span></div>
+      )}
+      {page && !busy && (
+        <div className="page-sec">
+          <div className="page-sec-head">
+            <h4>Page {index + 1}</h4>
+            <span className={`dot-state ${thisDone ? "s-done" : "s-off"}`}>{pageState}</span>
+          </div>
+          {pageAction("btn btn-gray")}
+        </div>
       )}
 
       {menu && (

@@ -960,8 +960,6 @@ h1, h2, .lib-title, .chat-title, .t-large, .t-title1, .t-title2 { font-family: v
 .options-panel .opt-group:last-child { padding-bottom: 16px; }
 .opt-group h3 { color: var(--ctp-text); font-family: var(--display); font-size: 1.1875rem; font-weight: 800; letter-spacing: -0.02em; }
 .opt-group > .btn-filled { min-height: 3.5rem; font-size: 1.0625rem; font-weight: 700; }
-.engine-need:empty { display: none; }
-.engine-need .engine-pills { flex-wrap: wrap; }
 .this-page { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .pdf-box { border-top: 0; padding-top: 4px; }
 .pdf-box.result { background: color-mix(in srgb, var(--ctp-green) 10%, var(--ctp-mantle)); border-radius: var(--r-ctl); padding: 14px; gap: 10px; }
@@ -1109,3 +1107,50 @@ html, body { overscroll-behavior-y: none; }
 @keyframes ring-halo { 0% { transform: scale(0.92); opacity: 0.7; } 100% { transform: scale(1.18); opacity: 0; } }
 .options-panel .progress-card .ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: ring-halo 1.8s var(--ease) infinite; pointer-events: none; }
 .options-panel .progress-card .progress-text strong { font-family: var(--display); font-size: 1.0625rem; }
+
+/* Your PDFs are ready: Translated leads, the other two sit under it */
+.pdf-box.result { gap: 8px; }
+.pdf-box.result h3 { margin-bottom: 2px; }
+.pdf-main { display: flex; align-items: center; gap: 12px; min-height: 4.25rem; padding: 0 16px; border-radius: var(--r-ctl); background: color-mix(in srgb, var(--accent) 18%, var(--ctp-surface0)); color: var(--accent-ink); text-decoration: none; font-weight: 700; font-size: 1.0625rem; transition: transform 0.15s var(--ease), filter 0.15s var(--ease); }
+.pdf-main:hover { filter: brightness(1.1); }
+.pdf-main:active, .pdf-pair a:active { transform: scale(0.97); }
+.pdf-main svg { width: 1.5rem; height: 1.5rem; flex: none; }
+.pdf-main .ext { margin-left: auto; width: 1rem; height: 1rem; opacity: 0.7; }
+.pdf-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pdf-pair a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 3rem; padding: 0 10px; border-radius: var(--r-ctl); background: var(--ctp-surface0); color: var(--ctp-text); text-decoration: none; font-weight: 600; font-size: 0.875rem; transition: background 0.15s var(--ease), transform 0.15s var(--ease); }
+.pdf-pair a:hover { background: var(--ctp-surface1); }
+.pdf-pair svg { width: 1.125rem; height: 1.125rem; color: var(--muted); }
+.pdf-box a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* View bar: Original, Scanned, Translated; Compare is a toggle beside them */
+.view-bar .seg button { min-height: 2.5rem; }
+.view-compare { flex: none; }
+.view-compare[aria-pressed="true"] { background: var(--ctp-surface0); color: var(--accent-ink); }
+.view-compare:disabled { opacity: 0.4; }
+
+/* Translate header: the status gets its own full-width row so longer messages fit */
+.opt-head { flex-wrap: wrap; row-gap: 6px; }
+.opt-head .dot-state { order: 3; flex: 1 0 100%; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; color: var(--ctp-text); align-items: flex-start; }
+.opt-head .dot-state::before { width: 10px; height: 10px; margin-top: 0.38em; flex: none; }
+
+/* Translate panel: what applies to the open page only, set apart from the all-pages block above */
+.page-sec { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--ctp-surface1); }
+.page-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.page-sec h4 { font-family: var(--display); font-size: 1.0625rem; font-weight: 800; letter-spacing: -0.02em; color: var(--ctp-text); margin: 0; }
+.page-sec .dot-state { font-size: 0.875rem; font-weight: 600; color: var(--ctp-text); }
+.page-sec .btn { width: 100%; min-height: 3rem; border-radius: var(--r-ctl); }
+
+/* Pages column header: the count says what is in it, and Reorder and Sort with AI sit in plain view */
+.panel-head.pages-head { flex: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 2px; }
+.pages-head h2 { font-variant-numeric: tabular-nums; }
+.pages-head .ph-info { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.pages-head .dot-state { font-size: 0.8125rem; }
+.pages-actions { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px -8px 0; }
+.pages-actions .btn { gap: 6px; color: var(--accent-ink); }
+@container (max-width: 160px) {
+  .pages-panel .pages-head { align-items: center; }
+  .pages-panel .pages-head h2 { display: block; font-size: 1rem; }
+  .pages-head .ph-label, .pages-head .ph-info { display: none; }
+  .pages-actions { justify-content: center; margin-inline: 0; }
+}
+

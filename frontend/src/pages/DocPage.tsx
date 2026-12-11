@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Camera, ChevronLeft, ChevronRight, Copy, Ellipsis, Crop, FileUp, Keyboard, MessageSquare,
-  Images, Languages, LayoutGrid, ListOrdered, LoaderCircle, Plus, 
+  Images, Columns2, Contrast, Languages, LayoutGrid, ListOrdered, LoaderCircle, Plus, 
   FilePlus, Folder as FolderIcon, FolderInput, FolderOpen, Inbox, Split, Trash2, TriangleAlert, Undo2, X, type LucideIcon,
 } from "lucide-react";
 import { api, flattenFolders, imageUrl, prepareImage, previewUrl, translatedUrl, type Doc, type PageTranslation, type Folder, type Page, type Point } from "../api";
@@ -19,6 +19,11 @@ import { AsyncButton } from "../components/common";
 
 type Mode = "crop" | "preview" | "translated" | "compare";
 const FIX: Mode[] = ["crop", "preview"];
+const STAGES = [
+  { id: "crop" as const, word: "Original", title: "The photo as taken: check the corners (1)", icon: Crop },
+  { id: "preview" as const, word: "Scanned", title: "The cleaned scan (2)", icon: Contrast },
+  { id: "translated" as const, word: "Translated", title: "The translated page (3)", icon: Languages },
+];
 const MODES: Mode[] = ["crop", "preview", "translated", "compare"];
 const TOUCH = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches; // a phone or tablet: Take photo makes sense
 
@@ -62,6 +67,7 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
   const lastFix = useRef<Mode>("crop"); // the view each group returns to
   const lastRead = useRef<Mode>("translated");
   const group = FIX.includes(mode) ? "fix" : "read";
+  const stage = mode === "compare" ? "translated" : mode;
   if (group === "fix") lastFix.current = mode; else lastRead.current = mode;
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +77,6 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; ids: string[] } | null>(null);
-  const [pagesMenu, setPagesMenu] = useState<{ x: number; y: number } | null>(null); // Sort / Fix order
   const [folders, setFolders] = useState<Folder[] | null>(null);
   const [moved, setMoved] = useState<{ doc: Doc; ids: string[]; positions: number[]; where: string } | null>(null);
   const dragFrom = useRef<number | null>(null);
@@ -441,22 +446,19 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
       {inner}
     </button>
   );
+  const translatedN = doc.pages.filter((q) => translatedPage(tstat[q.id])).length;
+  const fixN = doc.pages.filter(scanFix).length;
   const pagesHead = (
-    <div className="panel-head">
-      <h2>Pages</h2>
-      <span className="picked-bar">
-        <span className="muted small">{doc.pages.length}</span>
-        {doc.pages.length >= 2 && (
-          <button className="btn btn-icon btn-sm btn-plain" disabled={busy} aria-haspopup="menu" aria-label="More page actions"
-            title="Sort the pages with AI, or fix their order"
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              setPagesMenu({ x: r.left, y: r.bottom + 4 });
-            }}>
-            <Ellipsis />
-          </button>
-        )}
-      </span>
+    <div className="panel-head pages-head">
+      <h2>{doc.pages.length} page{doc.pages.length === 1 ? "" : "s"}</h2>
+      <span className="ph-info">{translatedN} translated</span>
+      {fixN > 0 && <span className="dot-state s-queued">{fixN} need{fixN === 1 ? "s" : ""} a look</span>}
+      {doc.pages.length >= 2 && (
+        <div className="pages-actions">
+        <button type="button" className="btn btn-plain btn-sm" disabled={busy} aria-label="Reorder" title="Reorder: put the pages in the right order" onClick={() => setSorting("order")}><ListOrdered /> <span className="ph-label">Reorder</span></button>
+        <button type="button" className="btn btn-plain btn-sm" disabled={busy} aria-label="Sort with AI" title="Sort with AI: split this batch into separate documents" onClick={() => setSorting("split")}><Split /> <span className="ph-label">Sort with AI</span></button>
+        </div>
+      )}
     </div>
   );
   const addInputs = (
@@ -536,21 +538,9 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
           {page ? (
             <>
               <div className="view-bar">
-                <Seg label="View" value={group} onChange={(g) => setMode(g === "fix" ? lastFix.current : lastRead.current)} options={[
-                  { id: "fix", label: <><Crop /> <span className="seg-text">Fix scan</span></>, title: "Check the crop and the colour (1, 2)" },
-                  { id: "read", label: <><Languages /> <span className="seg-text">Read</span></>, title: "Read the translation (3, 4)" },
-                ]} />
-                {group === "fix" ? (
-                  <Seg label="Show" className="seg-sub" value={mode} onChange={setMode} options={[
-                    { id: "crop", label: "Corners", title: "Drag the corners (1)" },
-                    { id: "preview", label: "Cleaned", title: "The cleaned scan, with the colour applied (2)" },
-                  ]} />
-                ) : (
-                  <Seg label="Show" className="seg-sub" value={mode} onChange={setMode} options={[
-                    { id: "translated", label: "Translation", title: "The translated page (3)" },
-                    { id: "compare", label: "Compare", title: "Original and translation side by side (4)" },
-                  ]} />
-                )}
+                <Seg label="Stage" value={stage} onChange={setMode} options={STAGES.map((s) => ({ id: s.id, label: <><s.icon /> <span className="seg-text">{s.word}</span></>, title: s.title }))} />
+                <button type="button" className="btn btn-sm btn-plain view-compare" aria-pressed={mode === "compare"} disabled={stage !== "translated"}
+                  title="Original and translation side by side (4)" onClick={() => setMode(mode === "compare" ? "translated" : "compare")}><Columns2 /> Compare</button>
               </div>
               <div className="stage">
                 {mode === "crop" ? (
@@ -699,12 +689,6 @@ export default function DocPage({ id, startPage }: { id: string; startPage?: num
       )}
       {sorting && <SortPages doc={doc} split={sorting === "split"} onClose={() => setSorting(null)} onApplied={applied} />}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems(menu.ids)} onClose={() => setMenu(null)} />}
-      {pagesMenu && (
-        <ContextMenu x={pagesMenu.x} y={pagesMenu.y} onClose={() => setPagesMenu(null)} items={[
-          { label: "Sort with AI", icon: <Split />, onSelect: () => setSorting("split") },
-          { label: "Fix order", icon: <ListOrdered />, onSelect: () => setSorting("order") },
-        ]} />
-      )}
       {moved && (
         <div className="toasts"><div className="toast" role="status">
           <span>Moved {moved.ids.length === 1 ? "1 page" : `${moved.ids.length} pages`} to {moved.where === "a new scan" ? "a new scan" : moved.where}.</span>
