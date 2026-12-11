@@ -226,7 +226,7 @@ mirrors the cuppa shell (`shared/shell.rs`).
 ## Frontend
 
 React + Vite + TypeScript (`frontend/src`) with hash routing: `#/`, `#/unfiled`, `#/folder/<id>`,
-`#/tag/<id>` (Library), `#/doc/<id>` (document) and `#/settings`. `api.ts` holds all API calls and types.
+`#/tag/<id>` (Library), `#/doc/<id>` (document) and `#/settings[/<section>]` (a left nav, one section per pane: services, languages, translation, reading, images, appearance; Translation and Reading show their helper's state and link to Services). `api.ts` holds all API calls and types.
 Icons are Lucide (`lucide-react`). Each screen caps its width with `--page-max` (860px by default, 1440px
 for the Library and the document screen).
 

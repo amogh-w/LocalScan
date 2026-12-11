@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, CircleCheck, CircleX, Play, RefreshCw, ScrollText, Square } from "lucide-react";
+import { CircleCheck, CircleX, Play, RefreshCw, ScrollText, Square } from "lucide-react";
 import { api, type Health, type ServiceInfo } from "../api";
 import { AsyncButton } from "./common";
 import { ask } from "./kit";
@@ -10,11 +10,16 @@ type Check = { ok: boolean; detail: string };
 const checkOf = (id: string, h: Health | null): Check | undefined =>
   id === "ollama" ? h?.translator : id === h?.ocr.engine ? h?.ocr : undefined;
 
-const STATE: Record<ServiceInfo["state"], { label: string; color?: string }> = {
-  running: { label: "Running", color: "green" },
-  starting: { label: "Starting", color: "yellow" },
-  stopped: { label: "Stopped" },
+const STATE: Record<ServiceInfo["state"], { label: string; dot: string }> = {
+  running: { label: "Running", dot: "done" },
+  starting: { label: "Starting", dot: "queued" },
+  stopped: { label: "Stopped", dot: "off" },
 };
+
+/** The state of a service as a dot and a word. */
+export function ServiceState({ state }: { state: ServiceInfo["state"] }) {
+  return <span className={`dot-state s-${STATE[state].dot}`}>{STATE[state].label}</span>;
+}
 
 /** The last lines of a service's log, refreshed while it is open. */
 function Logs({ id }: { id: string }) {
@@ -42,15 +47,13 @@ function Logs({ id }: { id: string }) {
 }
 
 /**
- * Start, stop, check and read the logs of the helper services. Nothing starts by itself: a service runs only after
- * its Start button is clicked. State is polled every two seconds; the health check (which asks the service to do a
- * little work) runs on opening, after a start or stop, and on request.
+ * The helper services (Ollama, the OCR engines): their state, polled every two seconds, and the health check (which
+ * asks a service to do a little work) on opening, after a start or stop, and on request. Nothing starts by itself.
  */
-export default function Services({ onError }: { onError: (message: string | null) => void }) {
+export function useServices(onError: (message: string | null) => void) {
   const [list, setList] = useState<ServiceInfo[] | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [checking, setChecking] = useState(false);
-  const [logs, setLogs] = useState<string | null>(null);
   const seen = useRef<Record<string, string>>({});
 
   const check = useCallback(() => {
@@ -88,54 +91,52 @@ export default function Services({ onError }: { onError: (message: string | null
     }
   };
 
+  return { list, health, checking, check, act };
+}
+
+export type ServicesState = ReturnType<typeof useServices>;
+
+/** One helper service as a settings row: what it is and whether it runs on the left, Start or Stop and Logs on the right. */
+export function ServiceRow({ svc, services }: { svc: ServiceInfo; services: ServicesState }) {
+  const [logs, setLogs] = useState(false);
+  const { health, checking, check, act } = services;
+  const c = checkOf(svc.id, health);
   return (
-    <section className="card stack">
-      <h2 className="with-icon"><Activity /> Services</h2>
-      <p className="muted small">
-        Nothing here starts by itself. Start what you need: translating needs Ollama, and reading pages needs the OCR engine chosen below.
-      </p>
-      {list === null ? [0, 1, 2].map((i) => <div key={i} className="skel service-skel" aria-hidden="true" />) : list.map((s) => {
-        const c = checkOf(s.id, health);
-        return (
-          <div key={s.id} className="service">
-            <div className="service-head">
-              <strong>{s.name}</strong>
-              <span className={`dot-state s-${s.state === "running" ? "done" : s.state === "starting" ? "queued" : "off"}`}>
-                {STATE[s.state].label}
-              </span>
-            </div>
-            {s.detail && <p className="muted small">{s.detail}</p>}
-            {c && s.state === "running" && (
-              <p className={`small with-icon ${c.ok ? "ok" : "error"}`}>
-                {c.ok ? <CircleCheck /> : <CircleX />} {c.detail}
-              </p>
-            )}
-            <div className="service-actions">
-              {s.state === "stopped" ? (
-                <AsyncButton className="btn btn-sm btn-tinted" icon={<Play />} onClick={() => act(() => api.startService(s.id))}>
-                  Start
-                </AsyncButton>
-              ) : (
-                <AsyncButton className="btn btn-sm btn-danger-tinted" icon={<Square />}
-                  onClick={async () => await ask({
-                    title: `Stop ${s.name}?`, text: "Translating or reading pages will not work until it is started again.",
-                    ok: "Stop", icon: "power", danger: true,
-                  }) && act(() => api.stopService(s.id))}>
-                  Stop
-                </AsyncButton>
-              )}
-              <button className="btn btn-sm btn-gray" aria-pressed={logs === s.id} onClick={() => setLogs(logs === s.id ? null : s.id)}>
-                <ScrollText /> Logs
-              </button>
-            </div>
-            {logs === s.id && <Logs id={s.id} />}
-          </div>
-        );
-      })}
-      {list !== null && <button className="btn btn-gray btn-sm self-start" onClick={check} disabled={checking}>
-        <RefreshCw className={checking ? "spin" : undefined} />
-        Check again
-      </button>}
-    </section>
+    <div className="set-row svc">
+      <div className="set-row-text">
+        <h3>{svc.name} <ServiceState state={svc.state} /></h3>
+        {svc.detail && <p className="muted small">{svc.detail}</p>}
+        {c && svc.state === "running" && (
+          <p className={`small with-icon svc-check ${c.ok ? "ok" : "error"}`}>
+            {c.ok ? <CircleCheck /> : <CircleX />} {c.detail}
+          </p>
+        )}
+      </div>
+      <div className="set-row-ctl svc-actions">
+        {svc.state === "stopped" ? (
+          <AsyncButton className="btn btn-sm btn-tinted" icon={<Play />} onClick={() => act(() => api.startService(svc.id))}>
+            Start
+          </AsyncButton>
+        ) : (
+          <AsyncButton className="btn btn-sm btn-danger-tinted" icon={<Square />}
+            onClick={async () => await ask({
+              title: `Stop ${svc.name}?`, text: "Translating or reading pages will not work until it is started again.",
+              ok: "Stop", icon: "power", danger: true,
+            }) && act(() => api.stopService(svc.id))}>
+            Stop
+          </AsyncButton>
+        )}
+        <button className="btn btn-sm btn-gray" aria-pressed={logs} onClick={() => setLogs(!logs)}>
+          <ScrollText /> Logs
+        </button>
+        {svc.state === "running" && (
+          <button className="btn btn-sm btn-plain btn-icon" onClick={check} disabled={checking}
+            aria-label={`Check ${svc.name} again`} title="Check again">
+            <RefreshCw className={checking ? "spin" : undefined} />
+          </button>
+        )}
+      </div>
+      {logs && <div className="svc-logs"><Logs id={svc.id} /></div>}
+    </div>
   );
 }
